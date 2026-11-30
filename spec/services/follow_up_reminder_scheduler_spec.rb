@@ -33,7 +33,7 @@ RSpec.describe FollowUpReminderScheduler do
 
     it "does not send a reactivated volunteer every overdue reminder at once" do
       template_for(stage: :inquiry, days: 30)
-      volunteer = create(:volunteer, current_funnel_stage: :inactive, inquiry_date: 200.days.ago)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated, inquiry_date: 200.days.ago)
       volunteer.reactivate!
 
       expect { described_class.call }.not_to change(ScheduledReminder, :count)
@@ -83,7 +83,7 @@ RSpec.describe FollowUpReminderScheduler do
     it "never nags volunteers who have applied or gone inactive" do
       template_for(stage: :inquiry, days: 30)
       create(:volunteer, current_funnel_stage: :applied, inquiry_date: 90.days.ago)
-      create(:volunteer, current_funnel_stage: :inactive, inquiry_date: 90.days.ago)
+      create(:volunteer, current_funnel_stage: :deactivated, inquiry_date: 90.days.ago)
 
       expect { described_class.call }.not_to change(ScheduledReminder, :count)
     end

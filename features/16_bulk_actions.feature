@@ -95,5 +95,5 @@ Feature: Bulk actions on the volunteer list
     When I visit the volunteers list
     And I select all volunteers
     And I send the application to the selected volunteers
-    Then I should see "Application sent to 2 volunteers. Skipped 1 who already had one, applied, or are inactive."
+    Then I should see "Application sent to 2 volunteers. Skipped 1 who already had one, applied, or are deactivated."
     And "Harry Kane" should be at status "application_sent"

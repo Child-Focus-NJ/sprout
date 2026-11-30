@@ -59,7 +59,7 @@ RSpec.describe RefreshQueuedEmailsJob do
     end
   end
 
-  %w[applied inactive].each do |stage|
+  %w[applied deactivated].each do |stage|
     it "does not regress a volunteer who became #{stage} while waiting" do
       volunteer.update!(current_funnel_stage: stage)
       described_class.perform_now

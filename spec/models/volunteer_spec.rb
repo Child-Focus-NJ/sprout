@@ -66,7 +66,7 @@ RSpec.describe Volunteer, type: :model do
     end
 
     it "doesn't count a manual move out of inactive as a reactivation" do
-      volunteer = create(:volunteer, current_funnel_stage: :inactive)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated)
 
       volunteer.change_status!(:inquiry)
 
@@ -80,7 +80,7 @@ RSpec.describe Volunteer, type: :model do
     let(:user) { create(:user) }
 
     it "returns a volunteer with no history to inquiry as an event" do
-      volunteer = create(:volunteer, current_funnel_stage: :inactive)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated)
 
       volunteer.reactivate!(user: user)
 
@@ -88,17 +88,17 @@ RSpec.describe Volunteer, type: :model do
       expect(volunteer.reactivated_at).to be_within(1.minute).of(Time.current)
       expect(volunteer.reactivation_count).to eq(1)
       expect(volunteer.status_changes.last).to have_attributes(
-        from_funnel_stage: "Inactive", to_funnel_stage: "Inquiry", user_id: user.id
+        from_funnel_stage: "Deactivated", to_funnel_stage: "Inquiry", user_id: user.id
       )
       expect(volunteer.status_changes.last).to be_event
     end
 
     it "leaves a volunteer deactivated as a duplicate alone" do
-      volunteer = create(:volunteer, current_funnel_stage: :inactive, inactive_reason: :duplicate)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated, inactive_reason: :duplicate)
 
       volunteer.reactivate!(user: user)
 
-      expect(volunteer.reload).to be_inactive
+      expect(volunteer.reload).to be_deactivated
       expect(volunteer.reactivation_count).to eq(0)
     end
 
@@ -108,7 +108,7 @@ RSpec.describe Volunteer, type: :model do
         { first_session_attended_at: 1.year.ago, application_sent_at: 1.year.ago } => :application_sent,
         { application_sent_at: 1.year.ago, application_submitted_at: 1.year.ago } => :applied
       }.each do |history, stage|
-        volunteer = create(:volunteer, current_funnel_stage: :inactive, **history)
+        volunteer = create(:volunteer, current_funnel_stage: :deactivated, **history)
 
         volunteer.reactivate!(user: user)
 
@@ -246,7 +246,7 @@ RSpec.describe Volunteer, type: :model do
 
     it "returns a deactivated volunteer who already had an application to application sent" do
       session = create(:information_session)
-      volunteer = create(:volunteer, current_funnel_stage: :inactive, application_sent_at: 1.year.ago)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated, application_sent_at: 1.year.ago)
 
       volunteer.finalize_check_in_for_session!(session, user: create(:user))
 
@@ -255,11 +255,11 @@ RSpec.describe Volunteer, type: :model do
 
     it "keeps a volunteer deactivated as a duplicate inactive when they check in" do
       session = create(:information_session)
-      volunteer = create(:volunteer, current_funnel_stage: :inactive, inactive_reason: :duplicate)
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated, inactive_reason: :duplicate)
 
       volunteer.finalize_check_in_for_session!(session, user: create(:user))
 
-      expect(volunteer.reload).to be_inactive
+      expect(volunteer.reload).to be_deactivated
     end
   end
 
@@ -299,7 +299,7 @@ RSpec.describe Volunteer, type: :model do
     end
 
     it "doesn't move a volunteer who's further along or inactive back to application eligible" do
-      %i[application_sent applied inactive].each do |stage|
+      %i[application_sent applied deactivated].each do |stage|
         volunteer.update!(current_funnel_stage: stage)
 
         volunteer.add_note_with_outcome!(content: "Came to another session", user: admin,
@@ -347,14 +347,14 @@ RSpec.describe Volunteer, type: :model do
     end
 
     it "reactivates a deactivated volunteer who reschedules" do
-      volunteer.update!(current_funnel_stage: :inactive)
+      volunteer.update!(current_funnel_stage: :deactivated)
       later = create(:information_session, scheduled_at: 2.weeks.from_now)
 
       volunteer.add_note_with_outcome!(content: "Coming back", user: admin, note_category: category("rescheduled"),
                                        information_session: session, new_information_session: later)
 
       expect(volunteer.reload).to be_inquiry
-      expect(volunteer.status_changes.last).to have_attributes(from_funnel_stage: "Inactive", user_id: admin.id)
+      expect(volunteer.status_changes.last).to have_attributes(from_funnel_stage: "Deactivated", user_id: admin.id)
     end
 
     context "when a volunteer who was moved ahead without attending drops off" do
@@ -396,7 +396,7 @@ RSpec.describe Volunteer, type: :model do
         { current_funnel_stage: :application_eligible, first_session_attended_at: 1.month.ago },
         { current_funnel_stage: :application_sent, application_sent_at: 1.day.ago },
         { current_funnel_stage: :applied, application_submitted_at: 1.day.ago },
-        { current_funnel_stage: :inactive }
+        { current_funnel_stage: :deactivated }
       ].each do |attributes|
         volunteer.update!(attributes)
         registration.update!(status: :registered)
@@ -413,8 +413,8 @@ RSpec.describe Volunteer, type: :model do
     it "deactivates the volunteer for a Deactivated note" do
       volunteer.add_note_with_outcome!(content: "No longer interested", user: admin, note_category: category("deactivated"))
 
-      expect(volunteer.reload).to be_inactive
-      expect(volunteer.status_changes.last).to have_attributes(to_funnel_stage: "Inactive", user_id: admin.id)
+      expect(volunteer.reload).to be_deactivated
+      expect(volunteer.status_changes.last).to have_attributes(to_funnel_stage: "Deactivated", user_id: admin.id)
     end
 
     it "saves nothing when the session is missing" do
@@ -551,14 +551,14 @@ RSpec.describe Volunteer, type: :model do
 
     it "anchors the applied and inactive stages on when they applied or became inactive" do
       applied = create(:volunteer, current_funnel_stage: :applied, application_submitted_at: 20.days.ago)
-      inactive = create(:volunteer, current_funnel_stage: :inactive, became_inactive_at: 30.days.ago)
+      inactive = create(:volunteer, current_funnel_stage: :deactivated, became_inactive_at: 30.days.ago)
 
       expect(applied.days_in_current_stage).to eq(20)
       expect(inactive.days_in_current_stage).to eq(30)
     end
 
     it "restarts the clock when a volunteer is reactivated" do
-      volunteer = create(:volunteer, current_funnel_stage: :inactive, inquiry_date: 200.days.ago,
+      volunteer = create(:volunteer, current_funnel_stage: :deactivated, inquiry_date: 200.days.ago,
                                      became_inactive_at: 100.days.ago)
 
       volunteer.reactivate!

@@ -122,12 +122,12 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       sofia.update!(current_funnel_stage: :application_eligible)
       already_sent = create(:volunteer, current_funnel_stage: :application_sent, application_sent_at: 3.days.ago)
       applied = create(:volunteer, current_funnel_stage: :applied)
-      inactive = create(:volunteer, current_funnel_stage: :inactive)
+      inactive = create(:volunteer, current_funnel_stage: :deactivated)
 
       post bulk_send_application_volunteers_path,
            params: { volunteer_ids: [ harry, sofia, already_sent, applied, inactive ].map(&:id) }
 
-      expect(flash[:notice]).to eq("Application sent to 2 volunteers. Skipped 3 who already had one, applied, or are inactive.")
+      expect(flash[:notice]).to eq("Application sent to 2 volunteers. Skipped 3 who already had one, applied, or are deactivated.")
       expect(email_client).to have_received(:send_email).with(hash_including(to: harry.email)).once
       expect(email_client).to have_received(:send_email).with(hash_including(to: sofia.email)).once
       expect(email_client).to have_received(:send_email).twice
@@ -136,7 +136,7 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       expect(sofia.reload.application_sent_at).to be_present
       expect(applied.reload).to be_applied
       expect(applied.communications).to be_empty
-      expect(inactive.reload).to be_inactive
+      expect(inactive.reload).to be_deactivated
     end
 
     it "reports queued, unconfirmed, and rejected emails and does not mark those volunteers sent" do
