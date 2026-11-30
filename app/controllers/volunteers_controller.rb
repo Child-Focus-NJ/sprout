@@ -215,7 +215,7 @@ class VolunteersController < ApplicationController
     redirect_to list_path, (result.queued.zero? ? :alert : :notice) => bulk_email_summary(template, result)
   end
 
-  # Emails the application to selected volunteers who are still at inquiry or eligible and haven't
+  # Emails the application to selected volunteers who are still at inquiry, registered or eligible and haven't
   # had one yet. Anyone else is skipped. A volunteer is marked sent only after Mailchimp accepts.
   def bulk_send_application
     volunteers = selected_volunteers
@@ -223,7 +223,8 @@ class VolunteersController < ApplicationController
     return redirect_to(list_path, alert: "Select at least one volunteer") if volunteers.empty?
 
     ready, skipped = volunteers.partition do |volunteer|
-      volunteer.application_sent_at.nil? && (volunteer.inquiry? || volunteer.application_eligible?)
+      volunteer.application_sent_at.nil? &&
+        (volunteer.inquiry? || volunteer.registered_for_info_session? || volunteer.application_eligible?)
     end
 
     sent = queued = uncertain = failed = 0
@@ -240,7 +241,7 @@ class VolunteersController < ApplicationController
     summary = [ sent.zero? ? "No applications sent." : "Application sent to #{helpers.pluralize(sent, 'volunteer')}." ]
     summary << "Application email queued by Mailchimp for #{helpers.pluralize(queued, 'volunteer')}." if queued.positive?
     summary << "#{helpers.pluralize(uncertain, 'application email')} could not be confirmed. Check Mailchimp activity before resending." if uncertain.positive?
-    summary << "Skipped #{skipped.size} who already had one, applied, or are inactive." if skipped.any?
+    summary << "Skipped #{skipped.size} who already had one, applied, or are deactivated." if skipped.any?
     summary << "#{failed} couldn't be sent." if failed.positive?
     redirect_to list_path, (sent.zero? && queued.zero? ? :alert : :notice) => summary.join(" ")
   end

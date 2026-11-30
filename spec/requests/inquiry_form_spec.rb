@@ -73,7 +73,7 @@ RSpec.describe "Inquiry form submission", type: :request do
     end
 
     context "when a deactivated volunteer inquires again" do
-      let!(:volunteer) { create(:volunteer, email: "jane@childfocusnj.org", current_funnel_stage: :inactive) }
+      let!(:volunteer) { create(:volunteer, email: "jane@childfocusnj.org", current_funnel_stage: :deactivated) }
 
       it "reactivates them and handles it as a new inquiry instead of a duplicate" do
         expect { post inquiry_form_path, params: valid_params }.not_to change(Volunteer, :count)

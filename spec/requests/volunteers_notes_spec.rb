@@ -154,7 +154,7 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
 
       post add_note_volunteer_path(volunteer), params: { note: "Moved away", note_category_id: deactivated.id }
 
-      expect(volunteer.reload).to be_inactive
+      expect(volunteer.reload).to be_deactivated
     end
 
     it "won't add a note that updates records to several volunteers at once" do

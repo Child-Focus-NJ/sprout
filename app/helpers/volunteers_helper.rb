@@ -1,10 +1,11 @@
 module VolunteersHelper
   STATUS_BADGE_LABELS = {
     "inquiry" => "Inquiry",
+    "registered_for_info_session" => "Registered for info session",
     "application_eligible" => "Application eligible",
     "application_sent" => "Application sent",
     "applied" => "Applied",
-    "inactive" => "Inactive"
+    "deactivated" => "Deactivated"
   }.freeze
 
   # [label, value] pairs for status dropdowns, worded the same as the badges.
