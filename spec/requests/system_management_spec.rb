@@ -137,6 +137,25 @@ RSpec.describe "SystemManagement", type: :request do
       expect(sheet_data).to include("Attended an Information Session")
     end
 
+    it "exports deactivated volunteers by when they became inactive" do
+      volunteer.update!(current_funnel_stage: :deactivated, became_inactive_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Early", last_name: "Exit", current_funnel_stage: :deactivated,
+                         became_inactive_at: Date.new(2023, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Deactivated2025",
+        "export format" => "Excel",
+        "Status" => "Deactivated",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Deactivated2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray", "Deactivated")
+      expect(sheet_data).not_to include("Early Exit")
+    end
+
     it "redirects with an alert when Start Date is after End Date" do
       post export_data_system_management_path, params: {
         "Title" => "backwards-range",
