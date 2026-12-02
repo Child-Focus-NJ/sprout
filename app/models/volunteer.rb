@@ -1,6 +1,6 @@
 class Volunteer < ApplicationRecord
   enum :preferred_contact_method, { email: 0, sms: 1, both: 2 }
-  # Listed in funnel order. Stored values stay fixed: deactivated keeps inactive's 4 and
+  # Funnel order; stored values never change (deactivated keeps inactive's 4, registered_for_info_session is 5)
   enum :current_funnel_stage, {
     inquiry: 0, registered_for_info_session: 5, application_eligible: 1, application_sent: 2, applied: 3, deactivated: 4
   }
@@ -221,7 +221,7 @@ class Volunteer < ApplicationRecord
     attended_at = registration.information_session.scheduled_at
     registration.update!(status: :attended, checked_in_at: registration.checked_in_at || attended_at)
     update!(first_session_attended_at: attended_at) if first_session_attended_at.blank?
-    change_status!(:application_eligible, user: user, trigger: :event) if inquiry?
+    change_status!(:application_eligible, user: user, trigger: :event) if inquiry? || registered_for_info_session?
   end
 
   def reschedule_registration!(registration, new_information_session, user:)
