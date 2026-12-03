@@ -112,10 +112,11 @@ class VolunteersController < ApplicationController
     end
   end
 
+  # "Open full email page" in the popup brings its draft along
   def email
-    @subject = ""
-    @message = ""
-    @template_id = ""
+    @subject = params[:subject].to_s
+    @message = params[:message].to_s
+    @template_id = params[:template_id].to_s
   end
 
   # The chosen template's subject and message with this volunteer's details filled in, for staff to edit

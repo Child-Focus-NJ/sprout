@@ -99,6 +99,15 @@ RSpec.describe "Email template composition", type: :request do
     expect(volunteer.communications.last).to have_attributes(communication_template: template, status: "failed")
   end
 
+  it "opens the full page with the draft and template brought over from the popup" do
+    get email_volunteer_path(volunteer, subject: "See you soon, Jane", message: "Hi Jane!", template_id: template.id)
+
+    page = response.parsed_body
+    expect(page.at_css("input#subject")["value"]).to eq("See you soon, Jane")
+    expect(page.at_css("textarea#message").text.strip).to eq("Hi Jane!")
+    expect(page.at_css("#email-compose [data-email-template-picker] option[selected]")["value"]).to eq(template.id.to_s)
+  end
+
   context "when email sending is turned off" do
     around do |example|
       previous = ENV["SPROUT_EMAIL_MAILCHIMP_ENABLED"]
@@ -116,6 +125,14 @@ RSpec.describe "Email template composition", type: :request do
       send_button = panel.at_css("button[type='submit']")
       expect(send_button["disabled"]).to be_present
       expect(send_button["data-send-disabled"]).to be_present
+    end
+
+    it "says so on the full email page and turns off its Send button too" do
+      get email_volunteer_path(volunteer)
+
+      page = response.parsed_body
+      expect(page.at_css("#email-compose .message-dialog__notice").text).to eq(Email::DISABLED_MESSAGE)
+      expect(page.at_css("#email-compose button[type='submit']")["disabled"]).to be_present
     end
   end
 end

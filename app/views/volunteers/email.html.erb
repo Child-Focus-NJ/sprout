@@ -7,6 +7,9 @@
   <section class="card email-compose-card" id="email-compose">
     <h2 class="subsection-heading">Your email</h2>
     <p class="subtle">To <%= @volunteer.full_name %> · <%= @volunteer.email %></p>
+    <% unless Email.sending_enabled? %>
+      <p class="message-dialog__notice"><%= Email::DISABLED_MESSAGE %></p>
+    <% end %>
     <%= form_with url: send_email_volunteer_path(@volunteer), method: :post,
           html: { class: "email-compose",
                   data: { email_template_url: email_template_volunteer_path(@volunteer) } } do %>
@@ -23,7 +26,8 @@
                           data: { email_message: true } %>
       </div>
       <div>
-        <button type="submit" class="button-primary">Send</button>
+        <%= tag.button "Send", type: "submit", class: "button-primary", disabled: !Email.sending_enabled?,
+                       data: Email.sending_enabled? ? {} : { send_disabled: true } %>
       </div>
     <% end %>
   </section>

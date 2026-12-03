@@ -296,6 +296,17 @@
       next.focus();
     }));
     dialog.querySelector("[data-message-dialog-close]").addEventListener("click", () => dialog.close());
+    // The full email page opens with the subject, message and template typed so far
+    panels.email.querySelector("[data-email-compose-link]").addEventListener("click", (event) => {
+      const link = event.currentTarget;
+      const url = new URL(link.href, window.location.origin);
+      [ "subject", "message", "template_id" ].forEach((name) => {
+        const value = panels.email.elements.namedItem(name).value;
+        if (value) url.searchParams.set(name, value);
+        else url.searchParams.delete(name);
+      });
+      link.href = url.toString();
+    });
     // A click on the dimmed area outside the popup closes it, like Escape does.
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 

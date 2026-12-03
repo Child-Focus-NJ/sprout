@@ -60,3 +60,11 @@ end
 Then("the saved email should use the template {string}") do |name|
   expect(@volunteer.communications.email.last.communication_template.name).to eq(name)
 end
+
+When("I choose the email template {string} but keep my draft") do |name|
+  dismiss_confirm("Replace your draft with this template?") { select name, from: "Email template" }
+end
+
+Then("the email template should be {string}") do |name|
+  expect(page).to have_select("Email template", selected: name)
+end

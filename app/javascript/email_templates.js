@@ -2,6 +2,13 @@
 const pendingLoads = new WeakMap();
 // The template last filled in and the text it gave, so a draft is only treated as staff's own once they edit it
 const filledDrafts = new WeakMap();
+// The template the draft goes with, so the menu can go back to it; starts as the one the page selected
+const chosenTemplates = new WeakMap();
+
+function chosenTemplate(picker) {
+  if (chosenTemplates.has(picker)) return chosenTemplates.get(picker);
+  return [ ...picker.options ].find((option) => option.defaultSelected)?.value || "";
+}
 
 function draftFields(form) {
   return [ form.querySelector("[data-email-subject]"), form.querySelector("[data-email-message]") ];
@@ -24,7 +31,9 @@ function cancelLoad(form) {
 }
 
 function clearPicker(form, statusText) {
-  form.querySelector("[data-email-template-picker]").value = "";
+  const picker = form.querySelector("[data-email-template-picker]");
+  picker.value = "";
+  chosenTemplates.set(picker, "");
   form.querySelector("[data-email-template-status]").textContent = statusText;
   filledDrafts.delete(form);
 }
@@ -52,6 +61,7 @@ document.addEventListener("change", async (event) => {
   status.textContent = "";
   if (!picker.value) { // Switching to a custom email keeps the current draft.
     filledDrafts.delete(form);
+    chosenTemplates.set(picker, "");
     return;
   }
 
@@ -59,7 +69,7 @@ document.addEventListener("change", async (event) => {
   const filled = filledDrafts.get(form);
   const ownDraft = draftFields(form).some((field) => field.value.trim()) && draftText(form) !== filled?.text;
   if (ownDraft && !window.confirm("Replace your draft with this template?")) {
-    picker.value = filled?.templateId || "";
+    picker.value = chosenTemplate(picker);
     return;
   }
 
@@ -80,11 +90,12 @@ document.addEventListener("change", async (event) => {
     subject.value = result.subject;
     message.value = result.body;
     [ subject, message ].forEach((field) => field.dispatchEvent(new Event("input", { bubbles: true })));
-    filledDrafts.set(form, { templateId: picker.value, text: draftText(form) });
+    filledDrafts.set(form, { text: draftText(form) });
+    chosenTemplates.set(picker, picker.value);
     status.textContent = "Template loaded. Review and edit the email before sending.";
   } catch (error) {
     if (error.name === "AbortError" || pendingLoads.get(form) !== controller) return;
-    picker.value = filled?.templateId || "";
+    picker.value = chosenTemplate(picker);
     status.textContent = "Could not load this template. Your draft was kept. Try again or write a custom email.";
   } finally {
     if (pendingLoads.get(form) === controller) pendingLoads.delete(form);
