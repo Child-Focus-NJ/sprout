@@ -70,12 +70,12 @@ RSpec.describe PossibleDuplicates do
     expect(described_class.count).to eq(2)
   end
 
-  it "leaves out anyone made inactive as a duplicate, but not for other inactive reasons" do
+  it "leaves out anyone deactivated as a duplicate, but not for other reasons" do
     volunteer("Kim", "Nguyen")
-    volunteer("Kim", "Nguyen", current_funnel_stage: :inactive, inactive_reason: :duplicate)
+    volunteer("Kim", "Nguyen", current_funnel_stage: :deactivated, inactive_reason: :duplicate)
     expect(described_class.any?).to be(false)
 
-    volunteer("Kim", "Nguyen", current_funnel_stage: :inactive, inactive_reason: :no_response)
+    volunteer("Kim", "Nguyen", current_funnel_stage: :deactivated, inactive_reason: :no_response)
     expect(described_class.any?).to be(true)
   end
 

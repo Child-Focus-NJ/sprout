@@ -8,8 +8,8 @@ class PossibleDuplicates
   MIN_PHONE_DIGITS = 7
 
   # One row per match, so a pair with the same name and phone appears twice. Phones compare their
-  # last 10 digits, leaving out an extension (x12, ext. 12), and names ignore case and extra spaces. Leaves out anyone already made inactive
-  # as a Duplicate and pairs marked "Not a duplicate".
+  # last 10 digits, leaving out an extension (x12, ext. 12), and names ignore case and extra spaces.
+  # Leaves out anyone already deactivated as a Duplicate and pairs marked "Not a duplicate".
   UNRESOLVED_MATCHES = <<~'SQL'.squish.freeze
     WITH reviewable AS (
       SELECT id,
@@ -17,7 +17,7 @@ class PossibleDuplicates
                                   '[^0-9]', '', 'g'), 10) AS phone_key,
              LOWER(REGEXP_REPLACE(BTRIM(first_name) || ' ' || BTRIM(last_name), '\s+', ' ', 'g')) AS name_key
       FROM volunteers
-      WHERE NOT (current_funnel_stage = :inactive AND inactive_reason IS NOT DISTINCT FROM :duplicate)
+      WHERE NOT (current_funnel_stage = :deactivated AND inactive_reason IS NOT DISTINCT FROM :duplicate)
     ), matches AS (
       SELECT a.id AS volunteer_id, b.id AS other_volunteer_id, 'phone' AS reason
       FROM reviewable a JOIN reviewable b ON b.id > a.id AND b.phone_key = a.phone_key
@@ -65,7 +65,7 @@ class PossibleDuplicates
   def self.query(sql)
     ActiveRecord::Base.sanitize_sql_array([
       "#{UNRESOLVED_MATCHES} #{sql.squish}",
-      { inactive: Volunteer.current_funnel_stages.fetch("inactive"),
+      { deactivated: Volunteer.current_funnel_stages.fetch("deactivated"),
         duplicate: Volunteer.inactive_reasons.fetch("duplicate"),
         min_phone_digits: MIN_PHONE_DIGITS }
     ])

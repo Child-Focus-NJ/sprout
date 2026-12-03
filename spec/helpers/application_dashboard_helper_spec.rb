@@ -5,9 +5,9 @@ require "rails_helper"
 RSpec.describe ApplicationDashboardHelper, type: :helper do
   describe "#stage_chart_data" do
     it "labels each stage like its badge, with the count in the label" do
-      data = helper.stage_chart_data("inquiry" => 1204, "application_sent" => 2, "inactive" => 0)
+      data = helper.stage_chart_data("inquiry" => 1204, "application_sent" => 2, "deactivated" => 0)
 
-      expect(data).to eq("Inquiry (1,204)" => 1204, "Application sent (2)" => 2, "Inactive (0)" => 0)
+      expect(data).to eq("Inquiry (1,204)" => 1204, "Application sent (2)" => 2, "Deactivated (0)" => 0)
     end
   end
 

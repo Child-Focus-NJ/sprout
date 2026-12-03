@@ -2,7 +2,7 @@ module PossibleDuplicatesHelper
   MergeChoice = Data.define(:key, :label, :options, :selected_id, :note)
 
   # Lowest to highest, so the status choice starts on whichever record is further along
-  MERGE_STAGE_ORDER = %w[inactive inquiry application_eligible application_sent applied].freeze
+  MERGE_STAGE_ORDER = %w[deactivated inquiry registered_for_info_session application_eligible application_sent applied].freeze
 
   CONTACT_METHOD_LABELS = { "email" => "Email", "sms" => "SMS", "both" => "Email and SMS" }.freeze
 
@@ -43,7 +43,7 @@ module PossibleDuplicatesHelper
   def merge_status_label(volunteer)
     stage = volunteer.current_funnel_stage
     label = VolunteersHelper::STATUS_BADGE_LABELS.fetch(stage) { stage.humanize }
-    return label unless volunteer.inactive? && volunteer.inactive_reason.present?
+    return label unless volunteer.deactivated? && volunteer.inactive_reason.present?
 
     "#{label} (#{volunteer.inactive_reason.humanize(capitalize: false)})"
   end
