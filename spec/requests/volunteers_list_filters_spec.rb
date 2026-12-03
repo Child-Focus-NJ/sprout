@@ -39,7 +39,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
     it "shows a tab for every status with how many volunteers are in it" do
       get volunteers_path
 
-      expect(tabs).to eq([ "All 3", "Inquiry 2", "Application eligible 1", "Application sent 0", "Applied 0", "Inactive 0" ])
+      expect(tabs).to eq([ "All 3", "Inquiry 2", "Registered for info session 0", "Application eligible 1", "Application sent 0", "Applied 0", "Deactivated 0" ])
     end
 
     it "colors each status tab like that status's badge" do
@@ -80,7 +80,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       get volunteers_path, params: { q: "ha" }
 
       expect(listed_names).to eq([ "Hana Kimura", "Harry Kane" ])
-      expect(tabs.first(3)).to eq([ "All 2", "Inquiry 1", "Application eligible 1" ])
+      expect(tabs.first(4)).to eq([ "All 2", "Inquiry 1", "Registered for info session 0", "Application eligible 1" ])
     end
 
     it "combines the search with the status tab" do
@@ -104,7 +104,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       get volunteers_path, params: { status: "inquiry", vicinage_id: union.id }
 
       expect(listed_names).to eq([ "Harry Kane" ])
-      expect(tabs.first(3)).to eq([ "All 2", "Inquiry 1", "Application eligible 1" ])
+      expect(tabs.first(4)).to eq([ "All 2", "Inquiry 1", "Registered for info session 0", "Application eligible 1" ])
       expect(response.parsed_body.at_css(".volunteer-filter-chip--vicinage").text).to include("Vicinage: Union")
     end
 
@@ -145,7 +145,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       get volunteers_path, params: { status: "inquiry", referral_source_id: tabling.id }
 
       expect(listed_names).to eq([ "Harry Kane" ])
-      expect(tabs.first(3)).to eq([ "All 2", "Inquiry 1", "Application eligible 1" ])
+      expect(tabs.first(4)).to eq([ "All 2", "Inquiry 1", "Registered for info session 0", "Application eligible 1" ])
       expect(response.parsed_body.at_css(".volunteer-filter-chip--source").text).to include("Inquiry source: Tabling Event")
     end
 
@@ -191,7 +191,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       get volunteers_path, params: { status_from: "2026-08-25", status_to: "2026-09-30" }
 
       expect(listed_names).to eq([ "Harry Kane" ])
-      expect(tabs.first(3)).to eq([ "All 1", "Inquiry 1", "Application eligible 0" ])
+      expect(tabs.first(4)).to eq([ "All 1", "Inquiry 1", "Registered for info session 0", "Application eligible 0" ])
       expect(response.parsed_body.at_css(".volunteer-filter-chip--date").text.squish).to include("Status date: Aug 25, 2026 – Sep 30, 2026")
     end
 
@@ -299,7 +299,7 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       get volunteers_path, params: { repeat_no_shows: "1" }
 
       expect(listed_names).to eq([ "Hana Kimura", "Harry Kane" ])
-      expect(tabs.first(3)).to eq([ "All 2", "Inquiry 1", "Application eligible 1" ])
+      expect(tabs.first(4)).to eq([ "All 2", "Inquiry 1", "Registered for info session 0", "Application eligible 1" ])
       expect(response.parsed_body.at_css(".volunteer-filter-chip--no-shows").text.squish).to include("Repeat no-shows")
     end
 

@@ -27,12 +27,12 @@ Manages a volunteer’s progression through funnel stages (inquiry → applied),
 
 | Change | Description |
 |---|---|
-| **Funnel stage enum** | `Volunteer#current_funnel_stage` stores the stage as an integer-backed enum: `inquiry`, `application_eligible`, `application_sent`, `applied`, `inactive` |
+| **Funnel stage enum** | `Volunteer#current_funnel_stage` stores the stage as an integer-backed enum: `inquiry`, `registered_for_info_session`, `application_eligible`, `application_sent`, `applied`, `deactivated` |
 | **Manual status change** | Staff can change the stage that the volunteer is in from a dropdown on the volunteer profile and press "Update status" |
 | **Automatic status change** | When a volunteer is checked in to an info session, the stage moves to `application_eligible` with trigger `:event`. When an application is marked submitted, it moves to `applied` |
 | **Audit log** | Every call to `Volunteer#change_status!` creates a `StatusChange` record with `from_funnel_stage`, `to_funnel_stage`, `trigger`, `user`, and `created_at` |
 | **Duplicate application-send prevention** | `Volunteer#record_application_sent!` returns `false` if `application_sent_at` is already set, so the application email cannot be sent twice |
-| **Inactive volunteers retain data** | Changing a volunteer to `inactive` does not clear `application_sent_at`; the view continues to display the sent date |
+| **Deactivated volunteers retain data** | Changing a volunteer to `deactivated` does not clear `application_sent_at`. The view continues to display the sent date |
 
 ---
 

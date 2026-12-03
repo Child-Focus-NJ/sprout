@@ -49,7 +49,9 @@ class SystemManagementController < ApplicationController
       volunteers = volunteers.where(application_submitted_at: start_date..end_date)
     elsif status_filter == "Application Sent"
       volunteers = volunteers.where(application_sent_at: start_date..end_date)
-    elsif status_filter == "Inactive"
+    elsif status_filter == "Registered for Info Session"
+      volunteers = volunteers.where(stage_started_at: start_date..end_date)
+    elsif status_filter == "Deactivated"
       volunteers = volunteers.where(became_inactive_at: start_date..end_date)
     else
       volunteers = volunteers.where(inquiry_date: start_date..end_date)

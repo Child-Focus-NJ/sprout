@@ -6,10 +6,11 @@ RSpec.describe VolunteersHelper, type: :helper do
   describe "#volunteer_status_badge" do
     {
       inquiry: [ "Inquiry", "status-badge--inquiry" ],
+      registered_for_info_session: [ "Registered for info session", "status-badge--registered-for-info-session" ],
       application_eligible: [ "Application eligible", "status-badge--application-eligible" ],
       application_sent: [ "Application sent", "status-badge--application-sent" ],
       applied: [ "Applied", "status-badge--applied" ],
-      inactive: [ "Inactive", "status-badge--inactive" ]
+      deactivated: [ "Deactivated", "status-badge--deactivated" ]
     }.each do |stage, (label, css_class)|
       it "renders a #{stage} badge" do
         volunteer = build(:volunteer, current_funnel_stage: stage)
@@ -33,10 +34,11 @@ RSpec.describe VolunteersHelper, type: :helper do
     it "lists every funnel stage with the same wording as the badges" do
       expect(helper.volunteer_status_options).to eq([
         [ "Inquiry", "inquiry" ],
+        [ "Registered for info session", "registered_for_info_session" ],
         [ "Application eligible", "application_eligible" ],
         [ "Application sent", "application_sent" ],
         [ "Applied", "applied" ],
-        [ "Inactive", "inactive" ]
+        [ "Deactivated", "deactivated" ]
       ])
     end
   end
