@@ -8,12 +8,13 @@ class PossibleDuplicates
   MIN_PHONE_DIGITS = 7
 
   # One row per match, so a pair with the same name and phone appears twice. Phones compare their
-  # last 10 digits and names ignore case and extra spaces. Leaves out anyone already made inactive
+  # last 10 digits, leaving out an extension (x12, ext. 12), and names ignore case and extra spaces. Leaves out anyone already made inactive
   # as a Duplicate and pairs marked "Not a duplicate".
   UNRESOLVED_MATCHES = <<~'SQL'.squish.freeze
     WITH reviewable AS (
       SELECT id,
-             RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g'), 10) AS phone_key,
+             RIGHT(REGEXP_REPLACE(REGEXP_REPLACE(COALESCE(phone, ''), '\s*(x|ext\.?|extension|#)\s*\d+\s*$', '', 'i'),
+                                  '[^0-9]', '', 'g'), 10) AS phone_key,
              LOWER(REGEXP_REPLACE(BTRIM(first_name) || ' ' || BTRIM(last_name), '\s+', ' ', 'g')) AS name_key
       FROM volunteers
       WHERE NOT (current_funnel_stage = :inactive AND inactive_reason IS NOT DISTINCT FROM :duplicate)
@@ -33,7 +34,8 @@ class PossibleDuplicates
     )
   SQL
 
-  # Newest pairs first, each with the older record first
+  # Newest pairs first, each with the older record first (by id when both were added at the same time,
+  # the same order VolunteerMerge uses)
   def self.pairs
     rows = ActiveRecord::Base.connection.select_rows(query(<<~'SQL'))
       SELECT volunteer_id, other_volunteer_id, STRING_AGG(DISTINCT reason, ',' ORDER BY reason)
@@ -43,7 +45,8 @@ class PossibleDuplicates
     volunteers = Volunteer.where(id: rows.flat_map { |row| row.first(2) }).index_by(&:id)
 
     rows.map do |volunteer_id, other_volunteer_id, reasons|
-      people = [ volunteers.fetch(volunteer_id.to_i), volunteers.fetch(other_volunteer_id.to_i) ].sort_by(&:created_at)
+      people = [ volunteers.fetch(volunteer_id.to_i), volunteers.fetch(other_volunteer_id.to_i) ]
+               .sort_by { |volunteer| [ volunteer.created_at, volunteer.id ] }
       Pair.new(*people, reasons.split(",").map { |reason| REASON_LABELS.fetch(reason) })
     end.sort_by { |pair| -pair.other_volunteer.created_at.to_f }
   end

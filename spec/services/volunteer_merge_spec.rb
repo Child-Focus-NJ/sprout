@@ -82,6 +82,25 @@ RSpec.describe VolunteerMerge do
     expect(kept.first_session_attended_at).to be_within(1.second).of(1.day.ago)
   end
 
+  it "counts the newer record's inquiry as coming back, so the kept profile still shows in New inquiries" do
+    kept = merge.reload
+
+    expect(kept.reactivated_at).to be_within(1.second).of(2.days.ago)
+    expect(kept).to be_came_back
+  end
+
+  it "leaves a later return on the kept profile alone" do
+    older.update!(reactivated_at: 1.hour.ago)
+
+    expect(merge.reload.reactivated_at).to be_within(1.second).of(1.hour.ago)
+  end
+
+  it "keeps the preferred contact method staff picked" do
+    newer.update!(preferred_contact_method: :sms)
+
+    expect(merge("contact_method" => newer.id).reload).to be_sms
+  end
+
   it "keeps a phone number when the chosen record has none" do
     older.update!(phone: nil)
 

@@ -377,8 +377,8 @@ RSpec.describe "System management item updates", type: :request do
       expect(pairs.first.at_css(".duplicate-pair__dismiss")["action"]).to eq(duplicate_dismissals_path)
     end
 
-    it "offers a Merge popup to choose the name, email, phone and status to keep" do
-      other_maria.update!(email: "mlopez@work.org", current_funnel_stage: :application_eligible)
+    it "offers a Merge popup to choose the name, email, phone, preferred contact and status to keep" do
+      other_maria.update!(email: "mlopez@work.org", current_funnel_stage: :application_eligible, preferred_contact_method: :sms)
 
       get system_management_path(tab: "duplicates")
 
@@ -389,7 +389,19 @@ RSpec.describe "System management item updates", type: :request do
       expect(options.call("name")).to eq([ [ "Maria Lopez", true ], [ "maria Lopez", false ] ])
       expect(options.call("email")).to eq([ [ maria.email, false ], [ "mlopez@work.org", true ] ])
       expect(options.call("phone")).to eq([ [ "(973) 555-0182", false ], [ "973-555-0182", true ] ])
+      expect(options.call("contact_method")).to eq([ [ "Email", false ], [ "SMS", true ] ])
       expect(options.call("status")).to eq([ [ "Inquiry", false ], [ "Application eligible", true ] ])
+    end
+
+    it "asks once more before merging, since it can't be undone" do
+      get system_management_path(tab: "duplicates")
+
+      dialog = pairs.first.at_css("dialog.merge-dialog")
+      expect(dialog.at_css("[data-merge-dialog-confirm]")["type"]).to eq("button")
+      confirming = dialog.at_css("[data-merge-dialog-confirming]")
+      expect(confirming["hidden"]).not_to be_nil
+      expect(confirming.text.squish).to include("Merge these records? This can't be undone.")
+      expect(confirming.at_css("button[type=submit]").text).to eq("Yes, merge")
     end
 
     it "shows a single value instead of a choice when both records have the same one" do
@@ -428,6 +440,15 @@ RSpec.describe "System management item updates", type: :request do
 
       expect(response).to redirect_to(root_path)
       expect(Volunteer.count).to eq(2)
+    end
+
+    it "follows the Possible Duplicates feature setting, separate from the rest of Admin" do
+      Feature.create!(key: "possible_duplicates", admin_only: false)
+      login_as(create(:user, role: :user), scope: :user)
+
+      post duplicate_merges_path, params: { volunteer_id: maria.id, other_volunteer_id: other_maria.id }
+
+      expect(Volunteer.count).to eq(1)
     end
 
     it "shows a red count on the tab and a red dot on the Admin link while there are pairs" do

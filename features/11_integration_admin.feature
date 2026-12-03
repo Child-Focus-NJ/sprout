@@ -149,6 +149,7 @@ Feature: Integration & Administration
             And I open the merge popup for "Maria Lopez" and "maria lopez"
             And I choose "maria.lopez@gmail.com" in the merge popup
             And I click "Merge records"
+            And I click "Yes, merge"
             Then I should see "Merged the two records into Maria Lopez's profile."
             And I should see "No possible duplicates right now."
             When I visit "Maria Lopez"'s profile

@@ -1,6 +1,6 @@
 # "Not a duplicate" on Admin > Possible Duplicates: staff checked the pair, so it stops showing
 class DuplicateDismissalsController < ApplicationController
-  restrict_to_feature :system_management
+  restrict_to_feature :possible_duplicates
 
   def create
     volunteers = Volunteer.where(id: [ params[:volunteer_id], params[:other_volunteer_id] ]).order(:id).to_a

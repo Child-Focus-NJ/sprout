@@ -17,6 +17,22 @@ RSpec.describe PossibleDuplicates do
     expect(found).to eq([ [ jordan, other, [ "Same phone" ] ] ])
   end
 
+  it "matches a phone number with an extension to the same number without one" do
+    office = volunteer("Ana", "Ruiz", phone: "(732) 555-0101 x12")
+    other = volunteer("Ben", "Cole", phone: "732-555-0101")
+    third = volunteer("Cara", "Diaz", phone: "732.555.0101 ext. 7")
+
+    expect(found.map { |a, b, _| [ a, b ] }).to contain_exactly([ office, other ], [ office, third ], [ other, third ])
+  end
+
+  it "puts the lower id first when both records were added at the same time, like the merge does" do
+    added = 1.day.ago
+    first = volunteer("Lena", "Ortiz", created_at: added)
+    second = volunteer("Lena", "Ortiz", created_at: added)
+
+    expect(found.first.first(2)).to eq([ first, second ])
+  end
+
   it "matches the same first and last name regardless of capitalization and spacing" do
     maria = volunteer("Maria", "Lopez")
     other = volunteer(" maria", "LOPEZ ")

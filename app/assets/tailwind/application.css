@@ -1117,6 +1117,10 @@
     @apply justify-end;
   }
 
+  .merge-dialog__confirm-message {
+    @apply m-0 mt-2 text-right text-sm font-semibold text-gray-800;
+  }
+
   .welcome-home {
     @apply mx-auto flex max-w-7xl flex-col items-center justify-center px-4 py-16 sm:min-h-[min(70vh,36rem)] sm:py-24;
   }

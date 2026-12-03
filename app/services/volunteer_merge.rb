@@ -1,12 +1,13 @@
 # Merges two volunteer records into the older one and deletes the newer one
 class VolunteerMerge
-  CHOICES = %w[name email phone status].freeze
+  CHOICES = %w[name email phone contact_method status].freeze
 
   # The columns each choice copies from the record staff picked
   CHOSEN_COLUMNS = {
     "name" => %w[first_name last_name],
     "email" => %w[email],
     "phone" => %w[phone],
+    "contact_method" => %w[preferred_contact_method],
     "status" => %w[current_funnel_stage stage_started_at inactive_reason became_inactive_at weeks_at_inactivation]
   }.freeze
 
@@ -14,7 +15,7 @@ class VolunteerMerge
   EARLIEST_DATES = %w[inquiry_date first_session_attended_at application_sent_at application_submitted_at].freeze
 
   # Filled in from the newer record when the older one has none
-  FILL_IN = %w[vicinage_id referral_source_id referred_by_volunteer_id reactivated_at].freeze
+  FILL_IN = %w[vicinage_id referral_source_id referred_by_volunteer_id].freeze
 
   # When both were registered for the same session, the one that says the most about what happened stays
   REGISTRATION_PRIORITY = %w[attended registered rescheduled no_show cancelled].freeze
@@ -106,6 +107,8 @@ class VolunteerMerge
 
     EARLIEST_DATES.each { |column| kept[column] = [ kept[column], removed[column] ].compact.min }
     FILL_IN.each { |column| kept[column] = kept[column].presence || removed[column] }
+    # A later inquiry on the newer record counts as coming back, so the profile still shows in New inquiries
+    kept.reactivated_at = removed.last_inquired_at if removed.last_inquired_at > kept.last_inquired_at
     kept.referred_by_volunteer_id = nil if kept.referred_by_volunteer_id.in?([ kept.id, removed.id ])
 
     chosen_stage = kept.current_funnel_stage

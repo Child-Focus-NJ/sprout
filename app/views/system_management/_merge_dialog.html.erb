@@ -1,4 +1,4 @@
-<%# Merge popup for one possible-duplicate pair: staff pick the name, email, phone and status the
+<%# Merge popup for one possible-duplicate pair: staff pick the name, email, phone, preferred contact and status the
     merged profile keeps. The Merge button on the pair opens it by id. %>
 <% older, newer = pair.volunteer, pair.other_volunteer %>
 <dialog id="<%= dialog_id %>" class="message-dialog merge-dialog" aria-labelledby="<%= dialog_id %>-title">
@@ -36,9 +36,16 @@
         </fieldset>
       <% end %>
 
-      <div class="note-form__footer merge-dialog__footer">
+      <div class="note-form__footer merge-dialog__footer" data-merge-dialog-choosing>
         <button type="button" data-merge-dialog-close>Cancel</button>
-        <button type="submit" class="button-primary">Merge records</button>
+        <button type="button" class="button-primary" data-merge-dialog-confirm>Merge records</button>
+      </div>
+      <div class="merge-dialog__confirm" data-merge-dialog-confirming hidden>
+        <p class="merge-dialog__confirm-message">Merge these records? This can't be undone.</p>
+        <div class="note-form__footer merge-dialog__footer">
+          <button type="button" data-merge-dialog-back>Go back</button>
+          <button type="submit" class="btn-delete">Yes, merge</button>
+        </div>
       </div>
     <% end %>
   </div>

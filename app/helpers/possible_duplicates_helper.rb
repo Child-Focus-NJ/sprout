@@ -4,7 +4,9 @@ module PossibleDuplicatesHelper
   # Lowest to highest, so the status choice starts on whichever record is further along
   MERGE_STAGE_ORDER = %w[inactive inquiry application_eligible application_sent applied].freeze
 
-  # Choices for the Merge popup. Email and phone default to the newer record.
+  CONTACT_METHOD_LABELS = { "email" => "Email", "sms" => "SMS", "both" => "Email and SMS" }.freeze
+
+  # Choices for the Merge popup. Email, phone and preferred contact default to the newer record.
   def merge_choices(pair)
     older, newer = pair.volunteer, pair.other_volunteer
     further_along = MERGE_STAGE_ORDER.index(newer.current_funnel_stage) > MERGE_STAGE_ORDER.index(older.current_funnel_stage) ? newer : older
@@ -13,6 +15,9 @@ module PossibleDuplicatesHelper
       merge_choice("name", "Name", older, newer, default: older, &:full_name),
       merge_choice("email", "Email", older, newer, default: newer, &:email),
       merge_choice("phone", "Phone", older, newer, default: newer) { |volunteer| volunteer.phone.presence },
+      merge_choice("contact_method", "Preferred contact", older, newer, default: newer) do |volunteer|
+        CONTACT_METHOD_LABELS.fetch(volunteer.preferred_contact_method)
+      end,
       merge_choice("status", "Status", older, newer, default: further_along) { |volunteer| merge_status_label(volunteer) }
     ]
   end
