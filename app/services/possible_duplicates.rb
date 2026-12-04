@@ -44,11 +44,20 @@ class PossibleDuplicates
     SQL
     volunteers = Volunteer.where(id: rows.flat_map { |row| row.first(2) }).index_by(&:id)
 
-    rows.map do |volunteer_id, other_volunteer_id, reasons|
-      people = [ volunteers.fetch(volunteer_id.to_i), volunteers.fetch(other_volunteer_id.to_i) ]
-               .sort_by { |volunteer| [ volunteer.created_at, volunteer.id ] }
-      Pair.new(*people, reasons.split(",").map { |reason| REASON_LABELS.fetch(reason) })
+    rows.filter_map do |volunteer_id, other_volunteer_id, reasons|
+      people = volunteers.values_at(volunteer_id.to_i, other_volunteer_id.to_i)
+      next if people.include?(nil)
+
+      Pair.new(*people.sort_by { |volunteer| [ volunteer.created_at, volunteer.id ] },
+               reasons.split(",").map { |reason| REASON_LABELS.fetch(reason) })
     end.sort_by { |pair| -pair.other_volunteer.created_at.to_f }
+  end
+
+  def self.pair?(volunteer, other_volunteer)
+    first_id, second_id = [ volunteer.id, other_volunteer.id ].sort
+    ActiveRecord::Base.connection.select_value(query(<<~'SQL', first_id:, second_id:))
+      SELECT EXISTS (SELECT 1 FROM unresolved WHERE volunteer_id = :first_id AND other_volunteer_id = :second_id)
+    SQL
   end
 
   def self.count
@@ -62,12 +71,12 @@ class PossibleDuplicates
   end
 
   # UNRESOLVED_MATCHES followed by a query on it, with the values bound
-  def self.query(sql)
+  def self.query(sql, **binds)
     ActiveRecord::Base.sanitize_sql_array([
       "#{UNRESOLVED_MATCHES} #{sql.squish}",
       { deactivated: Volunteer.current_funnel_stages.fetch("deactivated"),
         duplicate: Volunteer.inactive_reasons.fetch("duplicate"),
-        min_phone_digits: MIN_PHONE_DIGITS }
+        min_phone_digits: MIN_PHONE_DIGITS, **binds }
     ])
   end
   private_class_method :query

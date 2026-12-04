@@ -12,6 +12,9 @@ module PossibleDuplicatesHelper
     further_along = MERGE_STAGE_ORDER.index(newer.current_funnel_stage) > MERGE_STAGE_ORDER.index(older.current_funnel_stage) ? newer : older
 
     [
+      merge_choice(VolunteerMerge::KEEP_PROFILE, "Keep profile", older, newer, default: older) do |volunteer|
+        "#{volunteer.full_name} (#{volunteer.email}), added #{volunteer.created_at.strftime('%b %-d, %Y')}"
+      end,
       merge_choice("name", "Name", older, newer, default: older, &:full_name),
       merge_choice("email", "Email", older, newer, default: newer, &:email),
       merge_choice("phone", "Phone", older, newer, default: newer) { |volunteer| volunteer.phone.presence },

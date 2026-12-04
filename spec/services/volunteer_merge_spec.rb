@@ -47,6 +47,42 @@ RSpec.describe VolunteerMerge do
     expect([ note, text, history, reminder ].map { |record| record.reload.volunteer_id }).to all(eq(older.id))
   end
 
+  it "keeps the newer profile instead when staff pick it, and deletes the older one" do
+    kept = merge("profile" => newer.id, "name" => older.id)
+
+    expect(kept).to eq(newer)
+    expect(Volunteer.where(id: older.id)).not_to exist
+    expect(kept.reload).to have_attributes(full_name: "Maria Lopez", email: "mlopez@work.org")
+    expect(kept.inquiry_date).to be_within(1.second).of(20.days.ago)
+    expect(kept.notes.sole.content).to start_with("Merged in a duplicate record for Maria Lopez (maria.lopez@gmail.com")
+  end
+
+  describe "refusing pairs that aren't possible duplicates anymore" do
+    def expect_no_merge(volunteer, other_volunteer)
+      expect do
+        described_class.new(volunteer, other_volunteer, choices: {}, user: admin).call
+      end.to raise_error(described_class::NotPossibleDuplicates)
+      expect(Volunteer.where(id: [ volunteer.id, other_volunteer.id ]).count).to eq(2)
+      expect(volunteer.notes).to be_empty
+    end
+
+    it "won't merge two volunteers who don't match" do
+      expect_no_merge(older, create(:volunteer, first_name: "Sam", last_name: "Reed", phone: "201-555-0148"))
+    end
+
+    it "won't merge a pair someone marked not a duplicate" do
+      DuplicateDismissal.dismiss!(older, newer, user: admin)
+
+      expect_no_merge(newer, older)
+    end
+
+    it "won't merge when one was already deactivated as a duplicate" do
+      newer.update!(current_funnel_stage: :deactivated, inactive_reason: :duplicate)
+
+      expect_no_merge(newer, older)
+    end
+  end
+
   it "cancels a pending reminder the kept profile already has, so it isn't sent twice" do
     template = CommunicationTemplate.create!(name: "Follow up", body: "Hi", funnel_stage: :inquiry)
     sent = ScheduledReminder.create!(volunteer: older, communication_template: template, scheduled_for: 3.days.ago, status: :sent)
@@ -56,6 +92,20 @@ RSpec.describe VolunteerMerge do
 
     expect(sent.reload).to be_sent
     expect(repeat.reload).to have_attributes(volunteer_id: older.id, status: "cancelled")
+  end
+
+  it "doesn't count cancelled or skipped reminders as sent, and keeps the earliest pending one" do
+    template = CommunicationTemplate.create!(name: "Follow up", body: "Hi", funnel_stage: :inquiry)
+    cancelled = ScheduledReminder.create!(volunteer: older, communication_template: template, scheduled_for: 5.days.ago, status: :cancelled)
+    skipped = ScheduledReminder.create!(volunteer: older, communication_template: template, scheduled_for: 4.days.ago, status: :skipped)
+    later = ScheduledReminder.create!(volunteer: older, communication_template: template, scheduled_for: 3.days.from_now)
+    earliest = ScheduledReminder.create!(volunteer: newer, communication_template: template, scheduled_for: 1.day.from_now)
+
+    merge
+
+    expect(earliest.reload).to be_pending
+    expect(later.reload).to be_cancelled
+    expect([ cancelled.reload.status, skipped.reload.status ]).to eq(%w[cancelled skipped])
   end
 
   it "moves info session registrations, keeping the attended one when both signed up for the same session" do
@@ -93,6 +143,13 @@ RSpec.describe VolunteerMerge do
     older.update!(reactivated_at: 1.hour.ago)
 
     expect(merge.reload.reactivated_at).to be_within(1.second).of(1.hour.ago)
+  end
+
+  it "adds up how many times each record came back after being deactivated" do
+    older.update!(reactivation_count: 1)
+    newer.update!(reactivation_count: 2)
+
+    expect(merge.reload.reactivation_count).to eq(3)
   end
 
   it "keeps the preferred contact method staff picked" do

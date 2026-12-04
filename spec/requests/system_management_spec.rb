@@ -425,6 +425,10 @@ RSpec.describe "System management item updates", type: :request do
       expect(pairs.first.at_css("[data-merge-dialog-open]")["data-merge-dialog-open"]).to eq(dialog["id"])
       expect(dialog.at_css("form")["action"]).to eq(duplicate_merges_path)
       options = ->(field) { dialog.css("input[name='keep[#{field}]'][type=radio]").map { |radio| [ radio.parent.text.squish, radio["checked"].present? ] } }
+      expect(options.call("profile")).to eq([
+        [ "Maria Lopez (#{maria.email}), added #{maria.created_at.strftime('%b %-d, %Y')}", true ],
+        [ "maria Lopez (mlopez@work.org), added #{other_maria.created_at.strftime('%b %-d, %Y')}", false ]
+      ])
       expect(options.call("name")).to eq([ [ "Maria Lopez", true ], [ "maria Lopez", false ] ])
       expect(options.call("email")).to eq([ [ maria.email, false ], [ "mlopez@work.org", true ] ])
       expect(options.call("phone")).to eq([ [ "(973) 555-0182", false ], [ "973-555-0182", true ] ])
@@ -462,6 +466,27 @@ RSpec.describe "System management item updates", type: :request do
       expect(Volunteer.sole).to have_attributes(id: maria.id, email: other_maria.email, phone: "(973) 555-0182")
       get system_management_path(tab: "duplicates")
       expect(pairs).to be_empty
+    end
+
+    it "keeps the newer profile when staff pick it" do
+      post duplicate_merges_path, params: {
+        volunteer_id: maria.id, other_volunteer_id: other_maria.id, keep: { profile: other_maria.id, name: maria.id }
+      }
+
+      expect(Volunteer.sole).to have_attributes(id: other_maria.id, first_name: "Maria")
+    end
+
+    it "won't merge two volunteers who aren't a possible duplicate pair, or a pair already marked not a duplicate" do
+      stranger = create(:volunteer, first_name: "Sam", last_name: "Reed")
+      DuplicateDismissal.dismiss!(maria, other_maria, user: admin)
+
+      [ [ maria, stranger ], [ maria, other_maria ] ].each do |volunteer, other|
+        post duplicate_merges_path, params: { volunteer_id: volunteer.id, other_volunteer_id: other.id }
+
+        expect(response).to redirect_to(system_management_path(tab: "duplicates"))
+        expect(flash[:alert]).to eq("Those two aren't listed as possible duplicates anymore, so nothing was merged.")
+      end
+      expect(Volunteer.count).to eq(3)
     end
 
     it "handles a second click or an unknown volunteer without an error" do

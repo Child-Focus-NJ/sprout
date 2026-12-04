@@ -17,6 +17,43 @@ RSpec.describe PossibleDuplicates do
     expect(found).to eq([ [ jordan, other, [ "Same phone" ] ] ])
   end
 
+  describe ".pair?" do
+    it "is true for a pair still waiting for review, in either order" do
+      maria = volunteer("Maria", "Lopez")
+      other = volunteer("maria", "lopez")
+
+      expect(described_class.pair?(other, maria)).to be(true)
+      expect(described_class.pair?(maria, other)).to be(true)
+    end
+
+    it "is false for volunteers who don't match, a dismissed pair, or anyone deactivated as a duplicate" do
+      maria = volunteer("Maria", "Lopez")
+      other = volunteer("Maria", "Lopez")
+      third = volunteer("Maria", "Lopez")
+      stranger = volunteer("Sam", "Reed")
+      DuplicateDismissal.dismiss!(maria, other, user: nil)
+      third.update!(current_funnel_stage: :deactivated, inactive_reason: :duplicate)
+
+      expect(described_class.pair?(maria, stranger)).to be(false)
+      expect(described_class.pair?(maria, other)).to be(false)
+      expect(described_class.pair?(maria, third)).to be(false)
+    end
+  end
+
+  it "leaves out a pair whose volunteer was deleted after the pairs were found, instead of erroring" do
+    maria = volunteer("Maria", "Lopez")
+    other = volunteer("Maria", "Lopez")
+    deleted = false
+    allow(Volunteer).to receive(:where).and_wrap_original do |original, *args|
+      other.destroy! unless deleted
+      deleted = true
+      original.call(*args)
+    end
+
+    expect(described_class.pairs).to be_empty
+    expect(maria.reload).to be_persisted
+  end
+
   it "matches a phone number with an extension to the same number without one" do
     office = volunteer("Ana", "Ruiz", phone: "(732) 555-0101 x12")
     other = volunteer("Ben", "Cole", phone: "732-555-0101")
