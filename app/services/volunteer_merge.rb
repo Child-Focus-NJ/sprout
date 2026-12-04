@@ -46,6 +46,7 @@ class VolunteerMerge
       cancel_repeat_reminders
       move_referrals
       keep_not_a_duplicate_decisions
+      keep_new_inquiry_dismissals
       removed.reload.destroy!
 
       apply_choices
@@ -101,6 +102,18 @@ class VolunteerMerge
                       .includes(:volunteer, :other_volunteer, :user).find_each do |dismissal|
       third = dismissal.volunteer_id == removed.id ? dismissal.other_volunteer : dismissal.volunteer
       DuplicateDismissal.dismiss!(kept, third, user: dismissal.user) unless third.id == kept.id
+    end
+  end
+
+  def keep_new_inquiry_dismissals
+    InquiryDismissal.where(volunteer_id: removed.id).find_each do |dismissal|
+      existing = InquiryDismissal.find_by(user_id: dismissal.user_id, volunteer_id: kept.id)
+      if existing.nil?
+        dismissal.update_columns(volunteer_id: kept.id)
+      else
+        existing.update_columns(updated_at: dismissal.updated_at) if dismissal.updated_at > existing.updated_at
+        dismissal.delete
+      end
     end
   end
 

@@ -145,6 +145,21 @@ RSpec.describe VolunteerMerge do
     expect(merge.reload.reactivated_at).to be_within(1.second).of(1.hour.ago)
   end
 
+  it "keeps staff's New inquiries dismissals of the deleted record on the kept profile, the latest per person" do
+    only_newer, both, neither = create_list(:user, 3, inquiry_notices_since: 30.days.ago)
+    travel_to(1.day.ago) { InquiryDismissal.dismiss!(only_newer, newer) }
+    travel_to(10.days.ago) { InquiryDismissal.dismiss!(both, older) }
+    travel_to(1.day.ago) { InquiryDismissal.dismiss!(both, newer) }
+
+    kept = merge
+
+    expect(InquiryDismissal.where(volunteer: kept).pluck(:user_id)).to contain_exactly(only_newer.id, both.id)
+    expect(InquiryDismissal.find_by(user: both, volunteer: kept).updated_at).to be_within(1.second).of(1.day.ago)
+    expect(only_newer.new_inquiries).not_to include(kept)
+    expect(both.new_inquiries).not_to include(kept)
+    expect(neither.new_inquiries).to include(kept)
+  end
+
   it "adds up how many times each record came back after being deactivated" do
     older.update!(reactivation_count: 1)
     newer.update!(reactivation_count: 2)

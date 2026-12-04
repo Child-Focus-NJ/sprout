@@ -1,5 +1,5 @@
-<%# Merge popup for one possible-duplicate pair: staff pick the name, email, phone, preferred contact and status the
-    merged profile keeps. The Merge button on the pair opens it by id. %>
+<%# Merge popup for one possible-duplicate pair: staff pick which profile to keep and the name, email, phone,
+    preferred contact and status it keeps. The Merge button on the pair opens it by id. %>
 <% older, newer = pair.volunteer, pair.other_volunteer %>
 <dialog id="<%= dialog_id %>" class="message-dialog merge-dialog" aria-labelledby="<%= dialog_id %>-title">
   <div class="message-dialog__body">

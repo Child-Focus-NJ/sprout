@@ -48,24 +48,26 @@
   <script>
     // Each Merge button opens its pair's popup; Cancel, × and clicking outside it close it.
     // Merge records asks once more before submitting, since a merge can't be undone.
-    function confirming(dialog, on) {
-      dialog.querySelector("[data-merge-dialog-choosing]").hidden = on;
-      dialog.querySelector("[data-merge-dialog-confirming]").hidden = !on;
-      dialog.querySelector(on ? "[data-merge-dialog-confirming] [type='submit']" : "[data-merge-dialog-confirm]").focus();
-    }
-
-    document.addEventListener("click", (event) => {
-      const opener = event.target.closest("[data-merge-dialog-open]");
-      if (opener) {
-        const popup = document.getElementById(opener.dataset.mergeDialogOpen);
-        popup.showModal();
-        confirming(popup, false);
+    (function () {
+      function confirming(dialog, on) {
+        dialog.querySelector("[data-merge-dialog-choosing]").hidden = on;
+        dialog.querySelector("[data-merge-dialog-confirming]").hidden = !on;
+        dialog.querySelector(on ? "[data-merge-dialog-confirming] [type='submit']" : "[data-merge-dialog-confirm]").focus();
       }
-      if (event.target.closest("[data-merge-dialog-confirm]")) confirming(event.target.closest("dialog"), true);
-      if (event.target.closest("[data-merge-dialog-back]")) confirming(event.target.closest("dialog"), false);
 
-      const dialog = event.target.closest("dialog.merge-dialog");
-      if (dialog && (event.target === dialog || event.target.closest("[data-merge-dialog-close]"))) dialog.close();
-    });
+      document.addEventListener("click", (event) => {
+        const opener = event.target.closest("[data-merge-dialog-open]");
+        if (opener) {
+          const popup = document.getElementById(opener.dataset.mergeDialogOpen);
+          popup.showModal();
+          confirming(popup, false);
+        }
+        if (event.target.closest("[data-merge-dialog-confirm]")) confirming(event.target.closest("dialog"), true);
+        if (event.target.closest("[data-merge-dialog-back]")) confirming(event.target.closest("dialog"), false);
+
+        const dialog = event.target.closest("dialog.merge-dialog");
+        if (dialog && (event.target === dialog || event.target.closest("[data-merge-dialog-close]"))) dialog.close();
+      });
+    })();
   </script>
 <% end %>
