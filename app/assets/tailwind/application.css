@@ -584,9 +584,16 @@
     @apply h-auto rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-sky-100 hover:text-sky-950;
   }
 
-  /* Floats just above the line the tabs stand on. */
+  .volunteer-list-header {
+    @apply mb-3 flex flex-wrap items-center justify-between gap-3;
+  }
+
+  .volunteer-list-header .page-title {
+    @apply mb-0;
+  }
+
   .volunteer-search {
-    @apply mb-1.5 flex w-full items-center gap-2 sm:w-auto;
+    @apply flex w-full items-center gap-2 sm:w-auto;
   }
 
   .volunteer-search__field {
@@ -680,10 +687,10 @@
     @apply flex h-5 w-5 items-center justify-center rounded-full text-current no-underline opacity-70 hover:bg-black/5 hover:opacity-100;
   }
 
-  /* Volunteers list: status tabs on the left and the name search on the right, sitting on one line
-     like folder tabs. The selected tab turns white and joins the list card below it. */
+  /* Volunteers list: status tabs across the full width, sitting on one line like folder tabs.
+     The selected tab keeps its color and joins the list card below it. */
   .volunteer-tabs-bar {
-    @apply flex flex-col-reverse gap-2 border-b border-gray-300 sm:flex-row sm:items-end sm:justify-between;
+    @apply border-b border-gray-300;
   }
 
   .volunteer-status-tabs {
@@ -691,7 +698,7 @@
   }
 
   /* Each tab is a trapezoid with slightly rounded top corners, drawn behind its label in its status's
-     badge colors. Tabs overlap like browser tabs and grow from 36px to the search bar's 42px on hover,
+     badge colors. Tabs overlap like browser tabs and grow from 36px to 42px on hover,
      staying attached to the line. */
   .volunteer-status-tab {
     @apply relative isolate -ml-5 inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-none border-0 bg-transparent px-7 text-sm font-medium no-underline transition-[height] duration-150 ease-out first:ml-0 hover:z-20 hover:h-[42px] motion-reduce:transition-none;
@@ -713,7 +720,7 @@
     @apply text-gray-700 [--badge-bg:var(--color-gray-50)] [--badge-border:var(--color-gray-300)];
   }
 
-  /* The selected tab keeps its color, stays at the search bar's height and on top, and its bottom
+  /* The selected tab keeps its color, stays at the full 42px and on top, and its bottom
      edge blends into the line so it reads as the open folder. */
   .volunteer-status-tab--active {
     @apply z-30 h-[42px] font-semibold hover:z-30;
