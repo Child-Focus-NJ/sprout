@@ -176,7 +176,7 @@
           No volunteers match your search.
           <%= link_to (active_filter_count.positive? ? "Clear filters" : "Clear search"), volunteers_path(@filters.slice(:status)) %>
         <% elsif @filters[:status] %>
-          No volunteers are at <%= VolunteersHelper::STATUS_BADGE_LABELS.fetch(@filters[:status]) %> right now.
+          No volunteers are at <%= volunteer_status_names.fetch(@filters[:status]) %> right now.
         <% else %>
           No volunteers yet.
         <% end %>

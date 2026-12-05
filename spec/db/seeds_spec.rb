@@ -60,6 +60,12 @@ RSpec.describe "db/seeds.rb" do
     expect(Feature.where(admin_only: false)).to be_empty
   end
 
+  it "seeds every volunteer status in funnel order" do
+    load_seeds
+
+    expect(VolunteerStatus.ordered.pluck(:key)).to eq(Volunteer.current_funnel_stages.keys)
+  end
+
   it "seeds Availability as a plain note category" do
     load_seeds
 

@@ -41,6 +41,14 @@ RSpec.describe VolunteersHelper, type: :helper do
         [ "Deactivated", "deactivated" ]
       ])
     end
+
+    it "uses the names from the volunteer statuses table" do
+      VolunteerStatus.names
+      VolunteerStatus.find_by!(key: "deactivated").update!(name: "Closed")
+
+      expect(helper.volunteer_status_options.last).to eq([ "Closed", "deactivated" ])
+      expect(helper.volunteer_status_badge(build(:volunteer, current_funnel_stage: :deactivated))).to include("Closed")
+    end
   end
 
   describe "#missed_sessions_flag" do

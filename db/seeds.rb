@@ -58,6 +58,20 @@ sources = [ "Tabling Event", "Church Presentation", "Idealist", "Website", "Word
   ReferralSource.find_or_create_by!(name: name)
 end
 
+# ── Volunteer Statuses ─────────────────────────────────────────────────────────
+# Also created by db/migrate (SeedVolunteerStatuses) — see the note on the
+# referral sources block above. In funnel order, the order staff see them in.
+{
+  "inquiry" => "Inquiry",
+  "registered_for_info_session" => "Registered for info session",
+  "application_eligible" => "Application eligible",
+  "application_sent" => "Application sent",
+  "applied" => "Applied",
+  "deactivated" => "Deactivated"
+}.each do |key, name|
+  VolunteerStatus.find_or_create_by!(key: key) { |status| status.name = name }
+end
+
 # ── Note Categories ────────────────────────────────────────────────────────────
 {
   "note" => "Note",

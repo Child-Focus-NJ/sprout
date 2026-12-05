@@ -129,6 +129,15 @@ RSpec.describe VolunteerTimeline do
       expect(headings).to eq("Deactivated → Inquiry" => "Reactivated", "Inquiry → Deactivated" => nil)
     end
 
+    it "shows status changes with the statuses' current names" do
+      volunteer.change_status!(:application_eligible, user: user)
+      VolunteerStatus.names
+      VolunteerStatus.find_by!(key: "application_eligible").update!(name: "Ready to apply")
+
+      entry = described_class.entries_for(volunteer.reload, filter: VolunteerTimeline::FILTER_STATUS_CHANGES).first
+      expect(entry[:text]).to eq("Inquiry → Ready to apply")
+    end
+
     it "when filter is status_changes, returns only status changes" do
       volunteer.add_staff_note!(content: "Manual note", user: user, note_type: :general)
       volunteer.change_status!(:application_eligible, user: user)

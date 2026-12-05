@@ -38,20 +38,20 @@ class SystemManagementController < ApplicationController
     if status_filter == "Attended an Information Session"
       volunteers = volunteers.where.not(first_session_attended_at: nil)
     elsif status_filter.present?
-      stage = Volunteer.current_funnel_stages[status_filter.downcase.gsub(" ", "_")]
+      stage = Volunteer.current_funnel_stages[status_filter]
       volunteers = volunteers.where(current_funnel_stage: stage) if stage
     end
 
   if start_date && end_date
     if status_filter == "Attended an Information Session"
       volunteers = volunteers.where(first_session_attended_at: start_date..end_date)
-    elsif status_filter == "Applied"
+    elsif status_filter == "applied"
       volunteers = volunteers.where(application_submitted_at: start_date..end_date)
-    elsif status_filter == "Application Sent"
+    elsif status_filter == "application_sent"
       volunteers = volunteers.where(application_sent_at: start_date..end_date)
-    elsif status_filter == "Registered for Info Session"
+    elsif status_filter.in?(%w[registered_for_info_session application_eligible])
       volunteers = volunteers.where(stage_started_at: start_date..end_date)
-    elsif status_filter == "Deactivated"
+    elsif status_filter == "deactivated"
       volunteers = volunteers.where(became_inactive_at: start_date..end_date)
     else
       volunteers = volunteers.where(inquiry_date: start_date..end_date)
@@ -62,8 +62,9 @@ class SystemManagementController < ApplicationController
       package = Axlsx::Package.new
       package.workbook.add_worksheet(name: "Data") do |sheet|
         sheet.add_row [ "Name", "Email", "Status" ]
+        status_names = VolunteerStatus.names
         volunteers.each do |v|
-          status_label = v.first_session_attended_at.present? ? "Attended an Information Session" : v.current_funnel_stage.humanize
+          status_label = v.first_session_attended_at.present? ? "Attended an Information Session" : status_names.fetch(v.current_funnel_stage)
           sheet.add_row [ v.full_name, v.email, status_label ]
         end
       end
