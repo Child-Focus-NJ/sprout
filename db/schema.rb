@@ -377,9 +377,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120001) do
   end
 
   create_table "volunteer_statuses", force: :cascade do |t|
+    t.datetime "created_at", null: false
     t.string "key", null: false
     t.string "name", null: false
-    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_volunteer_statuses_on_key", unique: true
     t.index ["name"], name: "index_volunteer_statuses_on_name", unique: true
