@@ -284,7 +284,7 @@ RSpec.describe "Information Sessions", type: :request do
       attended = create(:volunteer, first_name: "Amy", last_name: "Ng", current_funnel_stage: :application_eligible)
       rescheduled = create(:volunteer, first_name: "Bea", last_name: "Cole", current_funnel_stage: :inquiry)
       no_show = create(:volunteer, first_name: "Cara", last_name: "Diaz", current_funnel_stage: :inquiry)
-      cancelled = create(:volunteer, first_name: "Dee", last_name: "Ellis", current_funnel_stage: :inactive)
+      cancelled = create(:volunteer, first_name: "Dee", last_name: "Ellis", current_funnel_stage: :deactivated)
 
       create(:session_registration, information_session: session, volunteer: attended, status: :attended)
       create(:session_registration, information_session: session, volunteer: rescheduled, status: :rescheduled)
@@ -307,7 +307,7 @@ RSpec.describe "Information Sessions", type: :request do
         "No-Show",
         "Cancelled",
         "Application eligible",
-        "Inactive"
+        "Deactivated"
       )
     end
 
@@ -320,10 +320,10 @@ RSpec.describe "Information Sessions", type: :request do
       expect(response.body).to include("status-badge--outcome-registered", "Inquiry")
 
       registration.update!(status: :no_show)
-      volunteer.update!(current_funnel_stage: :inactive)
+      volunteer.update!(current_funnel_stage: :deactivated)
 
       get information_session_path(session)
-      expect(response.body).to include("status-badge--outcome-no-show", "Inactive")
+      expect(response.body).to include("status-badge--outcome-no-show", "Deactivated")
       expect(response.body).not_to include("status-badge--outcome-registered")
     end
 
