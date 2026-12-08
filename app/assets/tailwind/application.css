@@ -197,6 +197,15 @@
     @apply m-0 text-sm;
   }
 
+  .message-dialog__notice {
+    @apply m-0 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900;
+  }
+
+  /* An email needs more room than a note or a text */
+  .message-dialog:has([data-message-dialog-panel="email"]:not([hidden])) {
+    @apply max-w-2xl;
+  }
+
   .message-dialog__panel {
     @apply m-0 min-w-0 grid grid-cols-1 gap-1.5;
   }
@@ -398,6 +407,10 @@
     @apply text-slate-800 [--badge-bg:var(--color-slate-100)] [--badge-border:var(--color-slate-300)];
   }
 
+  .status-badge--registered-for-info-session {
+    @apply text-violet-900 [--badge-bg:var(--color-violet-100)] [--badge-border:var(--color-violet-300)];
+  }
+
   .status-badge--application-eligible {
     @apply text-sky-900 [--badge-bg:var(--color-sky-100)] [--badge-border:var(--color-sky-300)];
   }
@@ -410,7 +423,27 @@
     @apply text-emerald-900 [--badge-bg:var(--color-emerald-100)] [--badge-border:var(--color-emerald-300)];
   }
 
-  .status-badge--inactive {
+  .status-badge--deactivated {
+    @apply text-gray-600 [--badge-bg:var(--color-gray-100)] [--badge-border:var(--color-gray-300)];
+  }
+
+  .status-badge--outcome-registered {
+    @apply text-slate-800 [--badge-bg:var(--color-slate-100)] [--badge-border:var(--color-slate-300)];
+  }
+
+  .status-badge--outcome-attended {
+    @apply text-emerald-900 [--badge-bg:var(--color-emerald-100)] [--badge-border:var(--color-emerald-300)];
+  }
+
+  .status-badge--outcome-rescheduled {
+    @apply text-sky-900 [--badge-bg:var(--color-sky-100)] [--badge-border:var(--color-sky-300)];
+  }
+
+  .status-badge--outcome-no-show {
+    @apply text-amber-950 [--badge-bg:var(--color-amber-100)] [--badge-border:var(--color-amber-300)];
+  }
+
+  .status-badge--outcome-cancelled {
     @apply text-gray-600 [--badge-bg:var(--color-gray-100)] [--badge-border:var(--color-gray-300)];
   }
 
@@ -832,6 +865,10 @@
 
   .session-history-created-by {
     @apply m-0 mt-2 text-sm leading-snug text-gray-600;
+  }
+
+  .session-roster-link {
+    @apply text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-950;
   }
 
   .sessions-participants-wrap {

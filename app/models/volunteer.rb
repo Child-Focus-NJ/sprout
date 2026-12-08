@@ -1,6 +1,9 @@
 class Volunteer < ApplicationRecord
   enum :preferred_contact_method, { email: 0, sms: 1, both: 2 }
-  enum :current_funnel_stage, { inquiry: 0, application_eligible: 1, application_sent: 2, applied: 3, inactive: 4 }
+  # Funnel order; stored values never change (deactivated keeps inactive's 4, registered_for_info_session is 5)
+  enum :current_funnel_stage, {
+    inquiry: 0, registered_for_info_session: 5, application_eligible: 1, application_sent: 2, applied: 3, deactivated: 4
+  }
   enum :inactive_reason, { time_expired: 0, no_response: 1, cancelled: 2, duplicate: 3, other: 4 }, prefix: true
 
   belongs_to :referral_source, optional: true
@@ -14,7 +17,6 @@ class Volunteer < ApplicationRecord
   has_many :status_changes, dependent: :destroy
   has_many :scheduled_reminders, dependent: :destroy
   has_many :inquiry_form_submissions, dependent: :nullify
-  has_many :external_sync_logs, dependent: :nullify
   has_many :inquiry_dismissals, dependent: :delete_all
 
   validates :first_name, presence: true
@@ -24,8 +26,7 @@ class Volunteer < ApplicationRecord
   delegate :name, to: :vicinage, prefix: true, allow_nil: true
   delegate :name, to: :referral_source, prefix: true, allow_nil: true
 
-  scope :active, -> { where.not(current_funnel_stage: :inactive) }
-  scope :inactive_volunteers, -> { where(current_funnel_stage: :inactive) }
+  scope :active, -> { where.not(current_funnel_stage: :deactivated) }
   # `application_eligible` scope is already provided by enum `current_funnel_stage`
   scope :never_attended, -> { where(first_session_attended_at: nil) }
   scope :awaiting_application_submission, lambda {
@@ -80,7 +81,7 @@ class Volunteer < ApplicationRecord
   end
 
   def can_reactivate?
-    inactive? && !inactive_reason_duplicate?
+    deactivated? && !inactive_reason_duplicate?
   end
 
   # A deactivated volunteer who inquires or registers again returns to the stage their history matches.
@@ -128,7 +129,7 @@ class Volunteer < ApplicationRecord
       when "rescheduled"
         reschedule_registration!(registration, new_information_session, user: user)
       when NoteCategory::DEACTIVATED_KEY
-        change_status!(:inactive, user: user)
+        change_status!(:deactivated, user: user)
       end
 
       note
@@ -160,7 +161,7 @@ class Volunteer < ApplicationRecord
 
     update!(first_session_attended_at: Time.current) unless first_session_attended_at.present?
     reactivate!(user: user)
-    change_status!(:application_eligible, user: user, trigger: :event) unless application_sent? || applied? || inactive?
+    change_status!(:application_eligible, user: user, trigger: :event) unless application_sent? || applied? || deactivated?
   end
 
   # Staff action or automation: move to application_sent and record send time (idempotent on duplicate send).
@@ -168,7 +169,7 @@ class Volunteer < ApplicationRecord
     return false if application_sent_at.present?
 
     ActiveRecord::Base.transaction do
-      change_status!(:application_sent, user: user) unless applied? || inactive?
+      change_status!(:application_sent, user: user) unless applied? || deactivated?
       update!(application_sent_at: sent_at)
     end
     true
@@ -220,7 +221,7 @@ class Volunteer < ApplicationRecord
     attended_at = registration.information_session.scheduled_at
     registration.update!(status: :attended, checked_in_at: registration.checked_in_at || attended_at)
     update!(first_session_attended_at: attended_at) if first_session_attended_at.blank?
-    change_status!(:application_eligible, user: user, trigger: :event) if inquiry?
+    change_status!(:application_eligible, user: user, trigger: :event) if inquiry? || registered_for_info_session?
   end
 
   def reschedule_registration!(registration, new_information_session, user:)
@@ -258,7 +259,7 @@ class Volunteer < ApplicationRecord
     when :application_eligible then first_session_attended_at
     when :application_sent then application_sent_at
     when :applied then application_submitted_at
-    when :inactive then became_inactive_at
+    when :deactivated then became_inactive_at
     end
   end
 

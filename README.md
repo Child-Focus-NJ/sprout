@@ -31,7 +31,7 @@ Working under **Dr. Peter DePasquale**
 
 ## Tech Stack
 
-- **Language:** Ruby 4.0.9
+- **Language:** Ruby 4.0.10
 - **Framework:** Ruby on Rails 8.1.4.1
 - **Database:** PostgreSQL
 - **Cloud Services:** AWS
@@ -60,7 +60,8 @@ bin/dev-docker
 This will:
 - Build the Rails dev image
 - Start PostgreSQL and run migrations automatically
-- Start LocalStack and provision all AWS resources (SQS queues, S3 bucket, Lambda functions, API Gateway)
+- Start LocalStack and provision AWS resources used in local development (S3 bucket)
+
 - Start the Rails server on http://localhost:3000
 
 To rebuild after Gemfile or Dockerfile changes:
@@ -100,7 +101,7 @@ docker compose exec web bin/rails "tailwindcss:watch[always]"
    ```
    This starts the Rails server along with a Tailwind CSS watcher and the background job worker. Running `bin/rails server` on its own skips the CSS build, so new styles won't show up.
 
-Note: AWS integrations (Zoom, Mailchimp, VMS) won't work without LocalStack or real AWS credentials.
+Note: Local AWS stubs (S3 via LocalStack) are optional for most Rails work; Mailchimp email/SMS use Mandrill credentials when enabled.
 
 For more implementation details, see [docs/](https://github.com/Child-Focus-NJ/sprout/tree/main/docs).
 

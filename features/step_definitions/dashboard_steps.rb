@@ -85,7 +85,7 @@ end
 When("{string} comes back after being inactive") do |name|
   first_name, last_name = name.split(" ", 2)
   volunteer = Volunteer.find_by!(first_name: first_name, last_name: last_name)
-  volunteer.update!(current_funnel_stage: :inactive, inactive_reason: :no_response)
+  volunteer.update!(current_funnel_stage: :deactivated, inactive_reason: :no_response)
   volunteer.reactivate!
 end
 

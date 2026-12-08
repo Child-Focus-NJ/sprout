@@ -8,6 +8,6 @@ class StatusChange < ApplicationRecord
   scope :for_volunteer, ->(volunteer) { where(volunteer: volunteer) }
 
   def reactivation?
-    from_funnel_stage == "Inactive"
+    from_funnel_stage == "Deactivated"
   end
 end
