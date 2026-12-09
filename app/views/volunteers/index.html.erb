@@ -4,45 +4,9 @@
 <% filtered_vicinage = @vicinages.detect { |vicinage| vicinage.id == @filters[:vicinage_id] } %>
 <% filtered_source = @inquiry_sources.detect { |source| source.id == @filters[:referral_source_id] } %>
 
-<h1 class="page-title">Volunteers</h1>
-
-<% if active_filter_count.positive? %>
-  <div class="volunteer-active-filters" id="volunteer-active-filters">
-    <% if filtered_vicinage %>
-      <span class="volunteer-filter-chip volunteer-filter-chip--vicinage">
-        Vicinage: <%= filtered_vicinage.name %>
-        <%= link_to "×", volunteers_path(@filters.except(:vicinage_id)), aria: { label: "Remove vicinage filter" } %>
-      </span>
-    <% end %>
-    <% if filtered_source %>
-      <span class="volunteer-filter-chip volunteer-filter-chip--source">
-        Inquiry source: <%= filtered_source.name %>
-        <%= link_to "×", volunteers_path(@filters.except(:referral_source_id)), aria: { label: "Remove inquiry source filter" } %>
-      </span>
-    <% end %>
-    <% if date_filtered %>
-      <span class="volunteer-filter-chip volunteer-filter-chip--date">
-        Status date: <%= status_date_range_label(@filters[:status_from], @filters[:status_to]) %>
-        <%= link_to "×", volunteers_path(@filters.except(:status_from, :status_to)), aria: { label: "Remove status date filter" } %>
-      </span>
-    <% end %>
-    <% if @filters[:repeat_no_shows] %>
-      <span class="volunteer-filter-chip volunteer-filter-chip--no-shows">
-        Repeat no-shows
-        <%= link_to "×", volunteers_path(@filters.except(:repeat_no_shows)), aria: { label: "Remove repeat no-shows filter" } %>
-      </span>
-    <% end %>
-  </div>
-<% end %>
-
-<%# Status tabs on the left and the name search on the right, sitting on top of the list like folder tabs %>
-<div class="volunteer-tabs-bar">
-  <nav class="volunteer-status-tabs" id="volunteer-status-tabs" aria-label="Filter volunteers by status">
-    <%= volunteer_status_tab("All", nil, @status_counts.values.sum, active: @filters[:status].nil?, filters: @filters) %>
-    <% volunteer_status_options.each do |label, stage| %>
-      <%= volunteer_status_tab(label, stage, @status_counts.fetch(stage, 0), active: @filters[:status] == stage, filters: @filters) %>
-    <% end %>
-  </nav>
+<%# The name search and filters sit beside the title so the status tabs get the full width %>
+<header class="volunteer-list-header">
+  <h1 class="page-title">Volunteers</h1>
 
   <%= form_with url: volunteers_path, method: :get, local: true,
                 html: { class: "volunteer-search", role: "search", aria: { label: "Search volunteers" } } do %>
@@ -123,6 +87,45 @@
       </div>
     </details>
   <% end %>
+</header>
+
+<% if active_filter_count.positive? %>
+  <div class="volunteer-active-filters" id="volunteer-active-filters">
+    <% if filtered_vicinage %>
+      <span class="volunteer-filter-chip volunteer-filter-chip--vicinage">
+        Vicinage: <%= filtered_vicinage.name %>
+        <%= link_to "×", volunteers_path(@filters.except(:vicinage_id)), aria: { label: "Remove vicinage filter" } %>
+      </span>
+    <% end %>
+    <% if filtered_source %>
+      <span class="volunteer-filter-chip volunteer-filter-chip--source">
+        Inquiry source: <%= filtered_source.name %>
+        <%= link_to "×", volunteers_path(@filters.except(:referral_source_id)), aria: { label: "Remove inquiry source filter" } %>
+      </span>
+    <% end %>
+    <% if date_filtered %>
+      <span class="volunteer-filter-chip volunteer-filter-chip--date">
+        Status date: <%= status_date_range_label(@filters[:status_from], @filters[:status_to]) %>
+        <%= link_to "×", volunteers_path(@filters.except(:status_from, :status_to)), aria: { label: "Remove status date filter" } %>
+      </span>
+    <% end %>
+    <% if @filters[:repeat_no_shows] %>
+      <span class="volunteer-filter-chip volunteer-filter-chip--no-shows">
+        Repeat no-shows
+        <%= link_to "×", volunteers_path(@filters.except(:repeat_no_shows)), aria: { label: "Remove repeat no-shows filter" } %>
+      </span>
+    <% end %>
+  </div>
+<% end %>
+
+<%# Status tabs span the full width, sitting on top of the list like folder tabs %>
+<div class="volunteer-tabs-bar">
+  <nav class="volunteer-status-tabs" id="volunteer-status-tabs" aria-label="Filter volunteers by status">
+    <%= volunteer_status_tab("All", nil, @status_counts.values.sum, active: @filters[:status].nil?, filters: @filters) %>
+    <% volunteer_status_options.each do |label, stage| %>
+      <%= volunteer_status_tab(label, stage, @status_counts.fetch(stage, 0), active: @filters[:status] == stage, filters: @filters) %>
+    <% end %>
+  </nav>
 </div>
 
 <%# Row checkboxes post straight to Send Application; Add Note, Send SMS and Send Email copy the selection into their popup. %>
