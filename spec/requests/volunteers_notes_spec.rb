@@ -132,9 +132,8 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       }
       follow_redirect!
 
-      page = response.parsed_body
-      expect(page.at_css(".volunteer-profile-header__title .status-badge").text.squish).to eq("Registered for info session")
-      expect(page.at_css(".timeline").text.squish).to include("Inquiry → Registered for info session")
+      expect(response.parsed_body.at_css(".volunteer-profile-header__title .status-badge").text.squish).to eq("Registered for info session")
+      expect(response.parsed_body.at_css(".timeline").text.squish).to include("Inquiry → Registered for info session")
     end
 
     it "won't reschedule to an inactive session" do

@@ -130,6 +130,7 @@ class InformationSessionsController < ApplicationController
     volunteer = Volunteer.find(params[:volunteer_id])
     registration = SessionRegistration.find_by!(information_session: session, volunteer: volunteer)
     registration.destroy
+    volunteer.return_to_inquiry_if_dropped_off!(user: current_user)
 
     redirect_to edit_information_session_path(session, **list_filter_params_compact), notice: "#{volunteer.full_name} removed!"
   end

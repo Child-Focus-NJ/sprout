@@ -188,6 +188,16 @@ class Volunteer < ApplicationRecord
     end
   end
 
+  # Registered volunteers stay registered while they still have an upcoming session.
+  # Anyone who attended or has an application keeps their progress,
+  # and deactivated volunteers stay deactivated.
+  def return_to_inquiry_if_dropped_off!(user:)
+    return unless (registered_for_info_session? || application_eligible?) && !attended_session?
+    return if registered_for_upcoming_session?
+
+    change_status!(:inquiry, user: user, trigger: :event)
+  end
+
   private
 
   def reactivation_stage
@@ -197,15 +207,6 @@ class Volunteer < ApplicationRecord
     return :registered_for_info_session if registered_for_upcoming_session?
 
     :inquiry
-  end
-
-  # Anyone who attended or has an application keeps their progress,
-  # and inactive volunteers stay inactive.
-  def return_to_inquiry_if_dropped_off!(user:)
-    return unless (registered_for_info_session? || application_eligible?) && !attended_session?
-    return if registered_for_upcoming_session?
-
-    change_status!(:inquiry, user: user, trigger: :event)
   end
 
   def registered_for_upcoming_session?

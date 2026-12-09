@@ -270,6 +270,26 @@ RSpec.describe "Information Sessions", type: :request do
       delete remove_attendee_information_session_path(information_session, volunteer)
       expect(flash[:notice]).to include(volunteer.full_name)
     end
+
+    it "moves a registered volunteer back to inquiry when they have no other upcoming session" do
+      expect(volunteer.reload).to be_registered_for_info_session
+
+      delete remove_attendee_information_session_path(information_session, volunteer)
+
+      expect(volunteer.reload).to be_inquiry
+      expect(volunteer.status_changes.last).to have_attributes(
+        from_funnel_stage: "Registered for info session", to_funnel_stage: "Inquiry", user_id: user.id
+      )
+    end
+
+    it "keeps a volunteer registered when they still have another upcoming session" do
+      other = create(:information_session, scheduled_at: 2.weeks.from_now)
+      SessionRegistration.create!(volunteer: volunteer, information_session: other, status: :registered)
+
+      delete remove_attendee_information_session_path(information_session, volunteer)
+
+      expect(volunteer.reload).to be_registered_for_info_session
+    end
   end
 
   describe "GET /information_sessions/:id" do
