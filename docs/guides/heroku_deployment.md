@@ -20,3 +20,24 @@ This short guide assumes you have no prior application/database deployed and tha
 4. `heroku run "rake db:seed"` - seeds the database
 5. `heroku config:set RAILS_MASTER_KEY="$(cat config/master.key)"` - passes the value of the encryption master key to the application, so that keys used for external services (Mailchimp,
 Mandrill, Google OAuth) work correctly. This will restart the application to apply the variables.
+
+## SMS and email delivery
+
+SMS and email sending are enabled by default in the Rails production
+environment. Development and test environments remain disabled by default.
+
+Explicit environment variables override these defaults:
+
+- `SPROUT_SMS_MAILCHIMP_ENABLED`
+- `SPROUT_EMAIL_MAILCHIMP_ENABLED`
+
+Heroku QA deployments also use the Rails production environment.
+Disable both integrations in QA unless live messaging has been approved
+and the environment contains only appropriate testing contacts.
+
+```bash
+heroku config:set SPROUT_SMS_MAILCHIMP_ENABLED=false SPROUT_EMAIL_MAILCHIMP_ENABLED=false -a <appname>
+```
+
+Live delivery requires valid Mailchimp Transactional credentials,
+an approved SMS sender, and an authenticated email sending domain.
