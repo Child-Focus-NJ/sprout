@@ -174,6 +174,22 @@
               <%= link_to "Edit", volunteer_path(@volunteer, filter: params[:filter].presence, edit_note_id: note.id),
                     class: "entry__edit-link", aria: { label: "Edit note" } %>
             <% end %>
+            <% if note&.deletable_by?(current_user) && params[:edit_note_id] != note.id.to_s %>
+              <% if params[:confirm_delete_note_id] == note.id.to_s %>
+                <div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Confirm note deletion">
+                  <span class="text-sm text-gray-700">Permanently delete this note?</span>
+                  <%= button_to "Yes, delete note",
+                        delete_note_volunteer_path(@volunteer, note_id: note.id, filter: params[:filter].presence),
+                        method: :delete, class: "btn-delete" %>
+                  <%= link_to "Cancel", volunteer_path(@volunteer, filter: params[:filter].presence),
+                        class: "button-link" %>
+                </div>
+              <% else %>
+                <%= link_to "Delete note",
+                      volunteer_path(@volunteer, filter: params[:filter].presence, confirm_delete_note_id: note.id),
+                      class: "entry__delete-link ml-2 font-semibold text-red-700 underline" %>
+              <% end %>
+            <% end %>
           </div>
         <% end %>
       <% end %>

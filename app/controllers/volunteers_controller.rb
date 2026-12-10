@@ -1,5 +1,5 @@
 class VolunteersController < ApplicationController
-  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :email, :email_template, :send_email ]
+  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :destroy_note, :email, :email_template, :send_email ]
 
   def index
     @filters = list_filter_params
@@ -109,6 +109,19 @@ class VolunteersController < ApplicationController
     else
       redirect_to volunteer_path(@volunteer, filter: params[:filter].presence, edit_note_id: note.id),
                   alert: note.errors.full_messages.to_sentence
+    end
+  end
+
+  def destroy_note
+    note = @volunteer.notes.find(params[:note_id])
+    raise ActiveRecord::RecordNotFound unless note.deletable_by?(current_user)
+
+    if note.destroy
+      redirect_to volunteer_path(@volunteer, filter: params[:filter].presence),
+                  notice: "Note deleted", status: :see_other
+    else
+      redirect_to volunteer_path(@volunteer, filter: params[:filter].presence),
+                  alert: note.errors.full_messages.to_sentence, status: :see_other
     end
   end
 
