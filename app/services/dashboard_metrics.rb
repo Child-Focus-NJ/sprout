@@ -37,7 +37,7 @@ class DashboardMetrics
   # Every funnel stage in order with its count, including stages nobody is in yet
   def volunteers_by_stage
     counts = Volunteer.group(:current_funnel_stage).count
-    Volunteer.current_funnel_stages.keys.index_with { |stage| counts.fetch(stage, 0) }
+    VolunteerStatus.ordered.pluck(:key).index_with { |stage| counts.fetch(stage, 0) }
   end
 
   def month_start
