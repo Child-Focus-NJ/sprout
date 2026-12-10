@@ -18,3 +18,24 @@ document.addEventListener("input", (event) => {
 });
 
 document.querySelectorAll("textarea[data-autogrow]").forEach(autogrow);
+
+// Close note action menus when focus or a click moves outside them.
+function closeOutsideNoteActions(event) {
+  document.querySelectorAll(".note-actions[open]").forEach((menu) => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+}
+
+document.addEventListener("click", closeOutsideNoteActions);
+document.addEventListener("focusin", closeOutsideNoteActions);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+
+  const menu = event.target.closest(".note-actions[open]");
+  if (!menu) return;
+
+  menu.open = false;
+  menu.querySelector("summary").focus();
+  event.preventDefault();
+});

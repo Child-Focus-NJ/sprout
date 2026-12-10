@@ -379,6 +379,42 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       expect(links.first["href"]).to include("confirm_delete_note_id=#{note.id}")
     end
 
+    it "places eligible actions in a collapsed menu beside the timestamp" do
+      volunteer.add_staff_note!(content: "Another person's note", user: create(:user))
+
+      get volunteer_path(volunteer)
+
+      menus = response.parsed_body.css(".entry__meta details.note-actions")
+
+      expect(menus.size).to eq(1)
+      expect(menus.first["open"]).to be_nil
+      expect(menus.first.at_css("summary")["aria-label"]).to eq("Note actions")
+      expect(menus.first.at_css(".entry__edit-link").text.squish).to eq("Edit note")
+      expect(menus.first.at_css(".entry__delete-link").text.squish).to eq("Delete note")
+      expect(response.parsed_body.css(".entry__byline a")).to be_empty
+    end
+
+    it "keeps Edit available but hides Delete for protected outcome notes" do
+      category = NoteCategory.find_or_create_by!(key: "no_show") do |record|
+        record.name = "No-show"
+      end
+
+      outcome = volunteer.add_staff_note!(
+        content: "Protected outcome",
+        user: user,
+        note_category: category
+      )
+
+      get volunteer_path(volunteer)
+
+      menu = response.parsed_body.css(".note-actions").find do |element|
+        element.at_css(".entry__edit-link")["href"].include?("edit_note_id=#{outcome.id}")
+      end
+
+      expect(menu).to be_present
+      expect(menu.at_css(".entry__delete-link")).to be_nil
+    end
+
     it "displays a confirmation without deleting the note" do
       expect do
         get volunteer_path(volunteer, confirm_delete_note_id: note.id, filter: "notes")

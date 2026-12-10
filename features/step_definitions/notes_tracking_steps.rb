@@ -173,6 +173,18 @@ end
 
 When("I request deletion of the note {string}") do |content|
   within(find(".note-entry", text: content)) do
+    expect(page).not_to have_link("Delete note")
+
+    toggle = find("summary[aria-label='Note actions']")
+    toggle.click
+
+    expect(page).to have_link("Edit note")
+    expect(page).to have_link("Delete note")
+
+    toggle.send_keys(:escape)
+    expect(page).not_to have_link("Delete note")
+
+    toggle.click
     click_link "Delete note"
   end
 end
