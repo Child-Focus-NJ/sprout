@@ -140,7 +140,9 @@ class InformationSessionsController < ApplicationController
 
   def destroy
     @information_session = InformationSession.find(params[:id])
+    registered = @information_session.volunteers.merge(SessionRegistration.registered).to_a
     @information_session.destroy
+    registered.each { |volunteer| volunteer.return_to_inquiry_if_dropped_off!(user: current_user) }
     redirect_to information_sessions_path(**list_filter_params_compact), notice: "Information session was successfully deleted."
   end
 
