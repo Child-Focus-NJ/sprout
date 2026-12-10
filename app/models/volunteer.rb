@@ -61,6 +61,13 @@ class Volunteer < ApplicationRecord
                                  .select(:volunteer_id))
   }
 
+  # Most recent sign-up first, with anyone who has no session booked at the end
+  scope :by_latest_sign_up, lambda {
+    latest = SessionRegistration.current.where("session_registrations.volunteer_id = volunteers.id")
+                                .select(Arel.sql("MAX(#{SessionRegistration::SIGNED_UP_AT_SQL})"))
+    reorder(Arel.sql("(#{latest.to_sql}) DESC NULLS LAST"), :first_name, :last_name)
+  }
+
   # When a volunteer last inquired: when they were added, or when they came back after being
   # inactive (by inquiring again or signing up for a session), whichever is later
   LAST_INQUIRED_AT_SQL = "GREATEST(volunteers.created_at, volunteers.reactivated_at)".freeze
@@ -254,7 +261,7 @@ class Volunteer < ApplicationRecord
     registration.update!(status: :rescheduled)
     return if new_registration.attended?
 
-    new_registration.update!(status: :registered)
+    new_registration.update!(status: :registered, registered_at: Time.current)
     reactivate!(user: user)
   end
 

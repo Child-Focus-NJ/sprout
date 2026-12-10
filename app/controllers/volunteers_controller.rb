@@ -18,6 +18,10 @@ class VolunteersController < ApplicationController
     @status_counts = matching.reorder(nil).group(:current_funnel_stage).count
     @volunteers = @filters[:status] ? matching.where(current_funnel_stage: @filters[:status]) : matching
     @volunteers = @volunteers.reorder(inquiry_date: :desc, first_name: :asc, last_name: :asc) if @filters[:status] == "inquiry"
+    if @filters[:status] == "registered_for_info_session"
+      @volunteers = @volunteers.by_latest_sign_up
+      @latest_registrations = SessionRegistration.latest_by_volunteer(@volunteers.reorder(nil).select(:id))
+    end
     # Missed sessions per listed volunteer and outcome, e.g. { [id, "no_show"] => 2 }, for the row flags
     @missed_session_counts = SessionRegistration.missed.where(volunteer_id: @volunteers.reorder(nil).select(:id))
                                                 .group(:volunteer_id, :status).count
