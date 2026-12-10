@@ -269,6 +269,23 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       expect(response.body).not_to include("Duplicate follow-up note")
     end
 
+    it "preserves the note and displays an error when deletion fails" do
+      allow_any_instance_of(Note).to receive(:destroy) do |record|
+        record.errors.add(:base, "Note could not be deleted")
+        false
+      end
+
+      expect do
+        delete delete_note_volunteer_path(volunteer, note_id: note.id),
+               params: { filter: "notes" }
+      end.not_to change(Note, :count)
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(volunteer_path(volunteer, filter: "notes"))
+      expect(flash[:alert]).to eq("Note could not be deleted")
+      expect(Note.exists?(note.id)).to be true
+    end
+
     it "keeps the selected timeline filter after deletion" do
       delete delete_note_volunteer_path(volunteer, note_id: note.id),
              params: { filter: "notes" }
