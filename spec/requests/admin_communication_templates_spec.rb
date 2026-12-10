@@ -28,7 +28,6 @@ RSpec.describe "Admin communication templates", type: :request do
     end
 
     it "names funnel stages as the volunteer statuses table does, on the form and the list" do
-      VolunteerStatus.names
       VolunteerStatus.find_by!(key: "application_eligible").update!(name: "Ready to apply")
       template = CommunicationTemplate.create!(name: "Nudge", subject: "Hi", body: "Hi", funnel_stage: :application_eligible)
 

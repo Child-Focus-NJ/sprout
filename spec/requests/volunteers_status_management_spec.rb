@@ -21,6 +21,32 @@ RSpec.describe "Volunteer status management", type: :request do
       expect(volunteer.application_eligible?).to be true
       expect(volunteer.status_changes.last.to_funnel_stage).to eq("Application eligible")
     end
+
+    it "shows an error when the status isn't in the volunteer statuses table" do
+      patch update_status_volunteer_path(volunteer), params: { status: "bogus" }
+
+      expect(response).to redirect_to(volunteer_path(volunteer))
+      expect(flash[:alert]).to eq("Volunteer status must exist")
+    end
+
+    it "offers a status added to the volunteer statuses table on the profile and the list, in its position" do
+      VolunteerStatus.create!(key: "on_hold", name: "Paused", position: 1)
+      names = [ "Inquiry", "Paused", "Registered for info session", "Application eligible", "Application sent", "Applied", "Deactivated" ]
+
+      patch update_status_volunteer_path(volunteer), params: { status: "on_hold" }
+      follow_redirect!
+
+      expect(response.parsed_body.css("select#status option").map { |option| option.text.strip }).to eq(names)
+      expect(response.parsed_body.at_css("select#status option[selected]")["value"]).to eq("on_hold")
+      expect(response.body).to include("Inquiry → Paused")
+
+      get volunteers_path(status: "on_hold")
+
+      tabs = response.parsed_body.css("#volunteer-status-tabs a")
+      expect(tabs.map { |tab| tab.children.first.text.strip }).to eq([ "All", *names ])
+      expect(response.parsed_body.at_css("#volunteer-status-tabs a[aria-current='page']").text).to eq("Paused 1")
+      expect(response.body).to include(volunteer.full_name)
+    end
   end
 
   describe "PATCH /volunteers/:id" do

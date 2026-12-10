@@ -41,6 +41,14 @@ RSpec.describe Volunteer, type: :model do
   end
 
   describe "#change_status!" do
+    it "rejects a status that isn't in the volunteer statuses table" do
+      volunteer = create(:volunteer)
+
+      expect { volunteer.change_status!(:on_hold) }.to raise_error(ActiveRecord::RecordInvalid, /Volunteer status must exist/)
+      expect(volunteer.reload).to be_inquiry
+      expect(volunteer.status_changes).to be_empty
+    end
+
     it "updates the funnel stage and records a status change" do
       user = create(:user)
       volunteer = create(:volunteer, current_funnel_stage: :inquiry)
@@ -214,6 +222,32 @@ RSpec.describe Volunteer, type: :model do
       volunteer.change_status!(:applied, user: nil, trigger: :manual)
 
       expect(reminder.reload.cancelled?).to be true
+    end
+  end
+
+  describe "attending a session at a status added to the volunteer statuses table" do
+    let(:user) { create(:user) }
+    let(:session) { create(:information_session) }
+    let(:volunteer) { create(:volunteer, current_funnel_stage: :on_hold) }
+    let(:attended) { NoteCategory.find_or_create_by!(key: "attended_info_session") { |category| category.name = "Attended info session" } }
+
+    before do
+      VolunteerStatus.create!(key: "on_hold", name: "Paused", position: 7)
+      create(:session_registration, volunteer: volunteer, information_session: session)
+    end
+
+    it "records attendance by note and keeps their status" do
+      volunteer.add_note_with_outcome!(content: "Came", user: user, note_category: attended, information_session: session)
+
+      expect(volunteer.reload).to be_attended_session
+      expect(volunteer.current_funnel_stage).to eq("on_hold")
+    end
+
+    it "records attendance by check-in and keeps their status" do
+      volunteer.finalize_check_in_for_session!(session, user: user)
+
+      expect(volunteer.reload).to be_attended_session
+      expect(volunteer.current_funnel_stage).to eq("on_hold")
     end
   end
 

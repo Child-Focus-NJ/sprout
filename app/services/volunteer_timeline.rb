@@ -69,12 +69,10 @@ class VolunteerTimeline
       }
     end
 
-    # History stores each status's built-in wording; show the current names so a renamed status reads the same here
-    status_names = VolunteerStatus.names
+    # History stores each status's humanized key; show the current names so a renamed status reads the same here
+    status_names = VolunteerStatus.names.transform_keys(&:humanize)
     @volunteer.status_changes.includes(:user).each do |change|
-      from, to = [ change.from_funnel_stage, change.to_funnel_stage ].map do |stage|
-        status_names.fetch(stage.to_s.parameterize(separator: "_"), stage)
-      end
+      from, to = [ change.from_funnel_stage, change.to_funnel_stage ].map { |stage| status_names.fetch(stage, stage) }
       entries << {
         kind: :status_change,
         heading: ("Reactivated" if change.reactivation?),

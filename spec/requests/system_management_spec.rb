@@ -121,8 +121,8 @@ RSpec.describe "SystemManagement", type: :request do
       expect(Rails.root.join("tmp", "test_downloads", "Attendees2024.xlsx")).to exist
     end
 
-    it "includes the volunteer's data in the Excel file" do
-      volunteer.update!(first_session_attended_at: Date.new(2024, 6, 1))
+    it "includes the volunteer's data in the Excel file, with their current status even after attending a session" do
+      volunteer.update!(first_session_attended_at: Date.new(2024, 6, 1), current_funnel_stage: :applied)
       session = create(:information_session, scheduled_at: 1.week.from_now)
       create(:session_registration, volunteer: volunteer, information_session: session)
 
@@ -142,7 +142,8 @@ RSpec.describe "SystemManagement", type: :request do
       sheet_data = workbook.sheet(0).to_a.flatten
       expect(sheet_data).to include("Samantha Ray")
       expect(sheet_data).to include("sammy123@childfocusnj.org")
-      expect(sheet_data).to include("Attended an Information Session")
+      expect(sheet_data).to include("Applied")
+      expect(sheet_data).not_to include("Attended an Information Session")
     end
 
     it "exports volunteers registered for an info session by when they reached that status" do
@@ -183,6 +184,32 @@ RSpec.describe "SystemManagement", type: :request do
       sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Eligible2025.xlsx").to_s).sheet(0).to_a.flatten
       expect(sheet_data).to include("Samantha Ray")
       expect(sheet_data).not_to include("Old Attendee")
+    end
+
+    it "exports volunteers at a status added to the volunteer statuses table by when they reached it" do
+      VolunteerStatus.create!(key: "on_hold", name: "Paused", position: 7)
+      volunteer.update!(current_funnel_stage: :on_hold, inquiry_date: Date.new(2023, 1, 1), stage_started_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Still", last_name: "Inquiring", inquiry_date: Date.new(2025, 6, 1), stage_started_at: Date.new(2025, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Paused2025",
+        "export format" => "Excel",
+        "Status" => "on_hold",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Paused2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray", "Paused")
+      expect(sheet_data).not_to include("Still Inquiring")
+    end
+
+    it "asks for a listed status instead of exporting everyone when the status is unknown" do
+      post export_data_system_management_path, params: { "Title" => "Unknown", "export format" => "Excel", "Status" => "bogus" }
+
+      expect(response).to redirect_to(system_management_path)
+      expect(flash[:alert]).to eq("Choose a status from the list")
     end
 
     it "exports deactivated volunteers by when they became inactive" do

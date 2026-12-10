@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -380,6 +380,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120001) do
     t.datetime "created_at", null: false
     t.string "key", null: false
     t.string "name", null: false
+    t.integer "position", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_volunteer_statuses_on_key", unique: true
     t.index ["name"], name: "index_volunteer_statuses_on_name", unique: true
@@ -396,7 +397,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120001) do
     t.datetime "application_submitted_at"
     t.datetime "became_inactive_at"
     t.datetime "created_at", null: false
-    t.integer "current_funnel_stage", default: 0, null: false
+    t.string "current_funnel_stage", default: "inquiry", null: false
     t.string "email", null: false
     t.string "first_name", null: false
     t.datetime "first_session_attended_at"
@@ -453,5 +454,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120001) do
   add_foreign_key "system_settings", "users", column: "updated_by_user_id"
   add_foreign_key "volunteers", "referral_sources"
   add_foreign_key "volunteers", "vicinages"
+  add_foreign_key "volunteers", "volunteer_statuses", column: "current_funnel_stage", primary_key: "key"
   add_foreign_key "volunteers", "volunteers", column: "referred_by_volunteer_id"
 end

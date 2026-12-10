@@ -68,8 +68,11 @@ end
   "application_sent" => "Application sent",
   "applied" => "Applied",
   "deactivated" => "Deactivated"
-}.each do |key, name|
-  VolunteerStatus.find_or_create_by!(key: key) { |status| status.name = name }
+}.each.with_index(1) do |(key, name), position|
+  VolunteerStatus.find_or_create_by!(key: key) do |status|
+    status.name = name
+    status.position = position
+  end
 end
 
 # ── Note Categories ────────────────────────────────────────────────────────────

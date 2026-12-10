@@ -10,8 +10,11 @@ class SeedVolunteerStatuses < ActiveRecord::Migration[8.1]
   }.freeze
 
   def up
-    STATUSES.each do |key, name|
-      VolunteerStatus.find_or_create_by!(key: key) { |status| status.name = name }
+    STATUSES.each.with_index(1) do |(key, name), position|
+      VolunteerStatus.find_or_create_by!(key: key) do |status|
+        status.name = name
+        status.position = position
+      end
     end
   end
 

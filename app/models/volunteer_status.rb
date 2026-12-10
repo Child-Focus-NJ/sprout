@@ -1,20 +1,15 @@
-# The statuses staff see, in funnel order. Each key is one of Volunteer's current_funnel_stage values,
-# which the funnel rules depend on; the name is the wording on the Volunteers tabs, the profile
-# status dropdown and status badges, so renaming a status here renames it everywhere.
+# The statuses staff see, in funnel order. Volunteers store the key as their current_funnel_stage; the
+# name is the wording on the Volunteers tabs, the profile status dropdown and status badges. Adding a
+# row adds a status and changing a name renames it everywhere, with no code change.
 class VolunteerStatus < ApplicationRecord
-  validates :key, presence: true, uniqueness: true, inclusion: { in: ->(_status) { Volunteer.current_funnel_stages.keys } }
+  validates :key, presence: true, uniqueness: true
   validates :name, presence: true, uniqueness: true
+  validates :position, presence: true
 
-  scope :ordered, -> { order(:id) }
+  scope :ordered, -> { order(:position, :id) }
 
-  # Status names by key in order, e.g. { "inquiry" => "Inquiry", ... }. A status missing from the
-  # table is added, named after its key, so every volunteer's status always has a name.
+  # Status names by key in funnel order, e.g. { "inquiry" => "Inquiry", ... }
   def self.names
-    by_key = ordered.pluck(:key, :name).to_h
-    missing = Volunteer.current_funnel_stages.keys - by_key.keys
-    return by_key if missing.empty?
-
-    missing.each { |key| find_or_create_by!(key: key) { |status| status.name = key.humanize } }
     ordered.pluck(:key, :name).to_h
   end
 end

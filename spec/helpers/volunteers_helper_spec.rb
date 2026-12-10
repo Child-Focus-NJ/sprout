@@ -43,7 +43,6 @@ RSpec.describe VolunteersHelper, type: :helper do
     end
 
     it "uses the names from the volunteer statuses table" do
-      VolunteerStatus.names
       VolunteerStatus.find_by!(key: "deactivated").update!(name: "Closed")
 
       expect(helper.volunteer_status_options.last).to eq([ "Closed", "deactivated" ])

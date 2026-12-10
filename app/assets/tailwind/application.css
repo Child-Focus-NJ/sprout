@@ -398,9 +398,10 @@
     @apply text-gray-700 mb-3 max-w-2xl text-base;
   }
 
-  /* Each status sets its colors once as variables; badges and the Volunteers list tabs both use them. */
+  /* Each status sets its colors once as variables. Badges and the Volunteers list tabs both use them.
+     A status without its own colors uses the neutral ones here. */
   .status-badge {
-    @apply inline-flex items-center rounded-md border border-(--badge-border) bg-(--badge-bg) px-2.5 py-0.5 text-sm font-semibold;
+    @apply inline-flex items-center rounded-md border border-(--badge-border) bg-(--badge-bg) px-2.5 py-0.5 text-sm font-semibold text-gray-700 [--badge-bg:var(--color-gray-50)] [--badge-border:var(--color-gray-300)];
   }
 
   .status-badge--inquiry {
