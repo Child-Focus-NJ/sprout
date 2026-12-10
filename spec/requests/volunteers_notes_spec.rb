@@ -457,7 +457,12 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       confirmation = response.parsed_body.at_css('[aria-label="Confirm note deletion"]')
 
       expect(confirmation).to be_present
-      expect(confirmation.text).to include("Permanently delete this note?")
+      dialog = response.parsed_body.at_css("dialog#note-delete-confirmation")
+
+      expect(dialog).to be_present
+      expect(dialog.at_css(".delete-confirm-inline")).to be_present
+      expect(dialog.at_css(".delete-confirm-inline__message").text.squish)
+        .to eq("Permanently delete this note?")
       expect(confirmation.at_css("button").text).to eq("Yes, delete note")
       expect(confirmation.at_css("input[name='_method']")["value"]).to eq("delete")
       expect(confirmation.at_css("a")["href"]).to eq(volunteer_path(volunteer, filter: "notes"))

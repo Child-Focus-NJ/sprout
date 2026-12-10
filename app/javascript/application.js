@@ -39,3 +39,19 @@ document.addEventListener("keydown", (event) => {
   menu.querySelector("summary").focus();
   event.preventDefault();
 });
+
+// Keep note deletion confirmation visible regardless of timeline scroll position.
+function openNoteDeleteConfirmation() {
+  const dialog = document.getElementById("note-delete-confirmation");
+  if (!dialog || typeof dialog.showModal !== "function") return;
+
+  dialog.close();
+  dialog.showModal();
+
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    dialog.querySelector("a").click();
+  });
+}
+
+openNoteDeleteConfirmation();

@@ -193,6 +193,17 @@ Then("I should see the note deletion confirmation") do
   expect(page).to have_css('[aria-label="Confirm note deletion"]')
   expect(page).to have_content("Permanently delete this note?")
   expect(page).to have_button("Yes, delete note")
+
+  dialog = find("#note-delete-confirmation")
+  expect(dialog.evaluate_script("this.matches(':modal')")).to be true
+
+  expect(dialog.evaluate_script(<<~JS)).to be true
+    (() => {
+      const bounds = this.getBoundingClientRect();
+      return Math.abs(bounds.left + bounds.width / 2 - window.innerWidth / 2) < 10 &&
+        Math.abs(bounds.top + bounds.height / 2 - window.innerHeight / 2) < 10;
+    })()
+  JS
 end
 
 When("I cancel the note deletion") do
