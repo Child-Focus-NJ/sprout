@@ -127,7 +127,7 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       post bulk_send_application_volunteers_path,
            params: { volunteer_ids: [ harry, sofia, already_sent, applied, inactive ].map(&:id) }
 
-      expect(flash[:notice]).to eq("Application sent to 2 volunteers. Skipped 3 who already had one, applied, or are deactivated.")
+      expect(flash[:notice]).to eq("Application sent to 2 volunteers. Skipped 3 who already had one or whose status doesn't get one.")
       expect(email_client).to have_received(:send_email).with(hash_including(to: harry.email)).once
       expect(email_client).to have_received(:send_email).with(hash_including(to: sofia.email)).once
       expect(email_client).to have_received(:send_email).twice
@@ -137,6 +137,18 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       expect(applied.reload).to be_applied
       expect(applied.communications).to be_empty
       expect(inactive.reload).to be_deactivated
+    end
+
+    it "skips volunteers at a status added to the volunteer statuses table" do
+      VolunteerStatus.create!(key: "accepted", name: "Accepted", position: 7)
+      harry.change_status!(:applied)
+      harry.change_status!(:accepted)
+
+      post bulk_send_application_volunteers_path, params: { volunteer_ids: [ harry.id ] }
+
+      expect(flash[:alert]).to eq("No applications sent. Skipped 1 who already had one or whose status doesn't get one.")
+      expect(email_client).not_to have_received(:send_email)
+      expect(harry.reload.current_funnel_stage).to eq("accepted")
     end
 
     it "reports queued, unconfirmed, and rejected emails and does not mark those volunteers sent" do

@@ -61,14 +61,8 @@
       <div class="grid gap-3 max-w-md">
         <div class="form-row">
           <%= label_tag "Status", "Status", class: "font-semibold text-gray-800" %>
-          <%= select_tag "Status", options_for_select([
-            "Attended an Information Session",
-            "Inquiry",
-            "Registered for Info Session",
-            "Application Sent",
-            "Applied",
-            "Deactivated"
-          ]), include_blank: "All Statuses", class: "input-large" %>
+          <%= select_tag "Status", options_for_select([ "Attended an Information Session", *volunteer_status_options ]),
+                         include_blank: "All Statuses", class: "input-large" %>
         </div>
 
         <div class="form-row">

@@ -12,7 +12,15 @@ class SessionRegistration < ApplicationRecord
   scope :active, -> { where(status: [ :registered, :attended ]) }
   scope :missed, -> { where(status: MISSED_STATUSES) }
 
+  after_save :mark_volunteer_registered, if: -> { registered? && (previously_new_record? || saved_change_to_status?) }
+
   def status_label
     no_show? ? "No-show" : status.humanize
+  end
+
+  private
+
+  def mark_volunteer_registered
+    volunteer.mark_registered_for_info_session!
   end
 end

@@ -68,9 +68,9 @@
                     html: { class: "profile-status-form", id: "status-management" } do %>
         <label for="status">Status</label>
         <select name="status" id="status" class="input-large">
-          <% Volunteer.current_funnel_stages.keys.each do |stage| %>
+          <% volunteer_status_options.each do |label, stage| %>
             <option value="<%= stage %>" <%= "selected" if @volunteer.current_funnel_stage == stage %>>
-              <%= stage.to_s.humanize %>
+              <%= label %>
             </option>
           <% end %>
         </select>

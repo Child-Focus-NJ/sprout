@@ -108,7 +108,7 @@ Feature: Integration & Administration
             And I have clicked the "Export Data" button
             Then an excel file named "Attendees2024" should be in my downloads folder
             And the excel sheet should contain "Samantha Ray"
-            And the excel sheet should contain "Attended an Information Session"
+            And the excel sheet should contain "Application eligible"
             And the excel sheet should contain "sammy123@childfocusnj.org"
 
         @javascript

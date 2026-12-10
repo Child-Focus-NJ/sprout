@@ -23,7 +23,7 @@
               </h2>
               <div class="text-sm text-gray-700 flex flex-wrap gap-2">
                 <span class="inline-flex items-center rounded-full border border-gray-300 px-3 py-1">
-                  <strong class="mr-1">Stage:</strong> <%= template.funnel_stage.humanize %>
+                  <strong class="mr-1">Stage:</strong> <%= volunteer_status_names.fetch(template.funnel_stage) %>
                 </span>
                 <span class="inline-flex items-center rounded-full border border-gray-300 px-3 py-1">
                   <strong class="mr-1">Type:</strong> <%= template.template_type.upcase %>

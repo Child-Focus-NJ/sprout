@@ -266,7 +266,7 @@ class VolunteersController < ApplicationController
     summary = [ sent.zero? ? "No applications sent." : "Application sent to #{helpers.pluralize(sent, 'volunteer')}." ]
     summary << "Application email queued by Mailchimp for #{helpers.pluralize(queued, 'volunteer')}." if queued.positive?
     summary << "#{helpers.pluralize(uncertain, 'application email')} could not be confirmed. Check Mailchimp activity before resending." if uncertain.positive?
-    summary << "Skipped #{skipped.size} who already had one, applied, or are deactivated." if skipped.any?
+    summary << "Skipped #{skipped.size} who already had one or whose status doesn't get one." if skipped.any?
     summary << "#{failed} couldn't be sent." if failed.positive?
     redirect_to list_path, (sent.zero? && queued.zero? ? :alert : :notice) => summary.join(" ")
   end
@@ -274,6 +274,8 @@ class VolunteersController < ApplicationController
   def update_status
     @volunteer.change_status!(params[:status], user: current_user)
     redirect_to volunteer_path(@volunteer)
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to volunteer_path(@volunteer), alert: e.record.errors.full_messages.to_sentence
   end
 
   def send_application
@@ -364,7 +366,7 @@ class VolunteersController < ApplicationController
 
     {
       q: params[:q].to_s.strip.presence,
-      status: params[:status].presence_in(Volunteer.current_funnel_stages.keys),
+      status: params[:status].presence_in(VolunteerStatus.pluck(:key)),
       vicinage_id: vicinage_id,
       referral_source_id: referral_source_id,
       status_from: filter_date(params[:status_from]),
