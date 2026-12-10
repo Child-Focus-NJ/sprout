@@ -51,7 +51,7 @@ gem "dotenv-rails"                          # Load .env files
 gem "httparty"                              # HTTP client for API Gateway calls and external APIs
 
 # AWS SDK (S3 for report storage)
-gem "aws-sdk-s3", "~> 1.246"
+gem "aws-sdk-s3", "~> 1.247"
 
 gem "caxlsx"                                # Excel generation for data exports (admin full-data export, reporting)
 gem "prawn"                                 # PDF generation for report exports
