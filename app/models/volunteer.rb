@@ -97,6 +97,12 @@ class Volunteer < ApplicationRecord
     change_status!(reactivation_stage, user: user, trigger: :event)
   end
 
+  def mark_registered_for_info_session!
+    return unless inquiry? && registered_for_upcoming_session?
+
+    change_status!(:registered_for_info_session, trigger: :event)
+  end
+
   def last_inquired_at
     [ created_at, reactivated_at ].compact.max
   end
@@ -187,23 +193,25 @@ class Volunteer < ApplicationRecord
     end
   end
 
+  # Registered volunteers stay registered while they still have an upcoming session.
+  # Anyone who attended or has an application keeps their progress,
+  # and deactivated volunteers stay deactivated.
+  def return_to_inquiry_if_dropped_off!(user:)
+    return unless (registered_for_info_session? || application_eligible?) && !attended_session?
+    return if registered_for_upcoming_session?
+
+    change_status!(:inquiry, user: user, trigger: :event)
+  end
+
   private
 
   def reactivation_stage
     return :applied if application_submitted_at.present?
     return :application_sent if application_sent_at.present?
     return :application_eligible if attended_session?
+    return :registered_for_info_session if registered_for_upcoming_session?
 
     :inquiry
-  end
-
-  # Anyone who attended or has an application keeps their progress,
-  # and inactive volunteers stay inactive.
-  def return_to_inquiry_if_dropped_off!(user:)
-    return unless application_eligible? && !attended_session?
-    return if registered_for_upcoming_session?
-
-    change_status!(:inquiry, user: user, trigger: :event)
   end
 
   def registered_for_upcoming_session?
