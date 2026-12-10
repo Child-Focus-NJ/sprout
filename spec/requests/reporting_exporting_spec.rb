@@ -99,7 +99,8 @@ RSpec.describe "Reporting and exporting", type: :request do
       export_report
 
       expect(response).to have_http_status(:ok)
-      expect(pdf_text).to include("Feb 1 - Apr 30, 2026: 2")
+      expect(pdf_text).to include("Mar 1 - Mar 31, 2026: 1")
+      expect(pdf_text).to include("Apr 1 - Apr 30, 2026: 1")
       expect(pdf_text).to include("Total: 2")
     end
 
@@ -111,7 +112,8 @@ RSpec.describe "Reporting and exporting", type: :request do
       export_report("y-axis" => "applications")
 
       expect(response).to have_http_status(:ok)
-      expect(pdf_text).to include("Feb 1 - Apr 30, 2026: 2")
+      expect(pdf_text).to include("Mar 1 - Mar 31, 2026: 1")
+      expect(pdf_text).to include("Apr 1 - Apr 30, 2026: 1")
       expect(pdf_text).to include("Total: 2")
     end
 
@@ -231,6 +233,90 @@ RSpec.describe "Reporting and exporting", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(pdf_reader.pages.length).to be > 1
+    end
+
+    it "places actual volunteer names on pages after the summary" do
+      registration = registration_at(Time.zone.local(2026, 3, 1))
+      registration.volunteer.update!(first_name: "Jane", last_name: "Example")
+      registration.update!(status: :attended)
+
+      registration.information_session.update_columns(name: "March Zoom Session")
+
+      excluded = registration_at(Time.zone.local(2026, 5, 1))
+      excluded.volunteer.update!(first_name: "Outside", last_name: "Range")
+
+      export_report
+
+      expect(response).to have_http_status(:ok)
+      expect(pdf_reader.pages.length).to eq(2)
+
+      summary = pdf_reader.pages.first.text
+      roster = pdf_reader.pages.drop(1).map(&:text).join(" ")
+
+      expect(summary).to include("Total: 1")
+      expect(summary).to include("Unique volunteers: 1")
+      expect(summary).to include("Attended: 1")
+      expect(summary).not_to include("Jane Example")
+
+      expect(roster).to include("Jane Example")
+      expect(roster).to include("March Zoom Session")
+      expect(roster).to include("Mar 1, 2026")
+      expect(roster).to include("Attended")
+      expect(roster).not_to include("Outside Range")
+    end
+
+    it "includes applicant names and submission dates" do
+      create(:volunteer,
+        first_name: "Alex",
+        last_name: "Applicant",
+        application_submitted_at: Time.zone.local(2026, 3, 15))
+
+      export_report("y-axis" => "applications")
+
+      expect(response).to have_http_status(:ok)
+      expect(pdf_reader.pages.first.text).to include("Total: 1")
+
+      roster = pdf_reader.pages.drop(1).map(&:text).join(" ")
+
+      expect(roster).to include("Alex Applicant")
+      expect(roster).to include("Mar 15, 2026")
+    end
+
+    it "continues large volunteer rosters onto additional pages" do
+      25.times do |i|
+        create(:volunteer,
+          first_name: "Applicant",
+          last_name: "Person#{i + 1}",
+          application_submitted_at: Time.zone.local(2026, 3, 15))
+      end
+
+      export_report("y-axis" => "applications")
+
+      expect(response).to have_http_status(:ok)
+      expect(pdf_reader.pages.length).to eq(3)
+      expect(pdf_reader.pages.first.text).to include("Total: 25")
+
+      pdf_reader.pages.drop(1).each do |page|
+        expect(page.text).to include("Volunteer name")
+      end
+
+      roster = pdf_reader.pages.drop(1).map(&:text).join(" ")
+
+      25.times do |i|
+        expect(roster).to match(/Applicant Person#{i + 1}\b/)
+      end
+    end
+
+    it "counts repeat registrations without inflating unique volunteer counts" do
+      first = registration_at(Time.zone.local(2026, 3, 1))
+      second = registration_at(Time.zone.local(2026, 4, 1))
+      second.update!(volunteer: first.volunteer)
+
+      export_report
+
+      expect(response).to have_http_status(:ok)
+      expect(pdf_reader.pages.first.text).to include("Total: 2")
+      expect(pdf_reader.pages.first.text).to include("Unique volunteers: 1")
     end
 
     it "handles reports with no matching records" do
