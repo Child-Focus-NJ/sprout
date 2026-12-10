@@ -124,6 +124,33 @@ end
 
 World(ClickWithWait)
 
+# Chrome 158 rejects origin "*" in Storage.clearDataForOrigin, which Capybara
+# 3.40 calls from ChromeDriver#reset!. Fall back to clearing cookies and the
+# app server origin. Remove once Capybara ships the fix:
+# https://github.com/teamcapybara/capybara/issues/2865
+if Gem::Version.new(Capybara::VERSION) <= Gem::Version.new("3.40.0")
+  Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+    private
+
+    def execute_cdp(cmd, params = {})
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError
+      raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+      # Fail loudly: skipping the origin clear would leak localStorage and
+      # sessionStorage between scenarios without any error.
+      origin = Capybara.current_session.server&.base_url
+      unless origin
+        raise Capybara::CapybaraError,
+              "Cannot clear browser storage on reset: the Capybara server is not running"
+      end
+
+      super("Network.clearBrowserCookies")
+      super(cmd, origin: origin, storageTypes: params[:storageTypes])
+    end
+  end)
+end
+
 After do |scenario|
   Capybara.reset_sessions!
   Warden.test_reset!
