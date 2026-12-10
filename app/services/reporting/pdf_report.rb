@@ -212,10 +212,6 @@ module Reporting
         "app", "assets", "images", "child_focus_logo.jpg"
       ).to_s, width: 75, position: :right
 
-      @pdf.fill_color GRAY
-      @pdf.text "CHILD FOCUS | VOLUNTEER RECRUITMENT", size: 9
-
-      @pdf.move_down 6
 
       @pdf.fill_color BLUE
       @pdf.text_box display(@title),
@@ -262,9 +258,6 @@ module Reporting
         @pdf.text "Long date ranges are grouped in the overview chart.", size: 9
         @pdf.text "See the activity appendix for individual periods.", size: 9
       end
-
-      @pdf.move_down 8
-      @pdf.text "Individual records begin on page 2.", size: 9
     end
 
     def summary_metrics
@@ -302,10 +295,6 @@ module Reporting
           "#{label}: #{outcomes.fetch(status, []).length}"
         }.join("  |  "), size: 10
 
-        @pdf.move_down 4
-
-        @pdf.text "Grouped by scheduled session date. Outcomes reflect current status.",
-          size: 9
       end
 
       @pdf.move_down 6
@@ -415,7 +404,7 @@ module Reporting
       pages.each_with_index do |rows, page_index|
         @pdf.start_new_page
 
-        heading applications? ? "Application roster" : "Volunteer registration roster",
+        heading applications? ? "Application roster" : "Volunteer Registration Roster",
           size: 19
 
         @pdf.text "#{@start_date.iso8601} to #{@end_date.iso8601}", size: 10
