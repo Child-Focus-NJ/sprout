@@ -41,3 +41,17 @@ heroku config:set SPROUT_SMS_MAILCHIMP_ENABLED=false SPROUT_EMAIL_MAILCHIMP_ENAB
 
 Live delivery requires valid Mailchimp Transactional credentials,
 an approved SMS sender, and an authenticated email sending domain.
+
+
+### Template emails and follow-up reminders
+
+Bulk template emails and automated follow-up reminders use the Mailchimp
+Transactional API and the same encrypted Mandrill credentials as individual
+emails. A separate SMTP API key is not required for these delivery paths.
+
+Setting `SPROUT_EMAIL_MAILCHIMP_ENABLED=false` pauses follow-up reminder
+scheduling and prevents already queued reminder jobs from sending emails.
+Pending reminders can resume when email sending is enabled again.
+
+Provider-accepted reminders are no longer eligible for another send.
+The associated Communication remains queued until Mailchimp confirms sending.

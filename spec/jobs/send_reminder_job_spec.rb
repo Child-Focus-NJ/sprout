@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe SendReminderJob, type: :job do
+  include_context "Mailchimp email provider"
   let(:volunteer) { create(:volunteer, first_name: "Jane", email: "jane@childfocusnj.org") }
   let(:template) do
     CommunicationTemplate.create!(
@@ -19,10 +20,11 @@ RSpec.describe SendReminderJob, type: :job do
   it "delivers the rendered template to the volunteer" do
     described_class.perform_now(reminder)
 
-    mail = ActionMailer::Base.deliveries.last
-    expect(mail.to).to include("jane@childfocusnj.org")
-    expect(mail.subject).to eq("Still there, Jane?")
-    expect(mail.body.encoded).to include("Hi Jane, just checking in.")
+    expect(email_client).to have_received(:send_email).with(
+      to: "jane@childfocusnj.org",
+      subject: "Still there, Jane?",
+      text_body: "Hi Jane, just checking in."
+    ).once
   end
 
   it "records a Communication linked to the volunteer and template" do
@@ -45,16 +47,42 @@ RSpec.describe SendReminderJob, type: :job do
     reminder.update!(status: :cancelled)
 
     expect { described_class.perform_now(reminder) }.not_to change(Communication, :count)
-    expect(ActionMailer::Base.deliveries).to be_empty
+    expect(email_client).not_to have_received(:send_email)
+  end
+
+  it "does not send an already queued reminder when email is disabled" do
+    ENV["SPROUT_EMAIL_MAILCHIMP_ENABLED"] = "false"
+    reminder
+
+    expect { described_class.perform_now(reminder) }.not_to change(Communication, :count)
+
+    expect(reminder.reload).to be_pending
+    expect(email_client).not_to have_received(:send_email)
+  end
+
+  it "does not resend a reminder accepted into the provider queue" do
+    allow(email_client).to receive(:send_email).and_return({
+      "status" => "queued", "external_id" => "queued-reminder",
+      "to" => volunteer.email
+    })
+
+    2.times { described_class.perform_now(reminder) }
+
+    expect(reminder.reload).to be_sent
+    expect(Communication.last).to be_queued
+    expect(Communication.last.sent_at).to be_nil
+    expect(email_client).to have_received(:send_email).once
   end
 
   it "marks the reminder skipped and re-raises when delivery fails" do
-    allow(TemplateMailer).to receive(:follow_up).and_raise(StandardError, "SMTP down")
+    allow(email_client).to receive(:send_email)
+      .and_raise(Mailchimp::TransactionalClient::ApiError)
 
-    expect { described_class.perform_now(reminder) }.to raise_error(StandardError, "SMTP down")
+    expect { described_class.perform_now(reminder) }
+      .to raise_error(Email::MailchimpOutbound::Error)
 
     expect(reminder.reload).to be_skipped
-    expect(reminder.skip_reason).to eq("SMTP down")
+    expect(reminder.skip_reason).to eq("Email could not be sent. Check Mailchimp configuration.")
     expect(Communication.last).to be_failed
   end
 end
