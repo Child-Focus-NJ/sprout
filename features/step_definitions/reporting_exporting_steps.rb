@@ -15,6 +15,9 @@ Given('{int} volunteers signed up for information sessions in {int}') do |count,
     s
   end
 
+  @expected_report_signups ||= {}
+  @expected_report_signups[year] = count
+
   existing_count = session_in_year.session_registrations.count
   needed = count - existing_count
 
@@ -73,8 +76,7 @@ Then('the PDF should contain a bar chart with the years {int}, {int}, and {int} 
   full_text = reader.pages.map(&:text).join(' ')
 
   [ y1, y2, y3 ].each do |year|
-    expect(full_text).to include(year.to_s),
-      "Expected PDF to mention year #{year} but it didn't. PDF text: #{full_text.truncate(500)}"
+    expect(full_text).to include("#{year}: #{@expected_report_signups.fetch(year)}")
   end
 end
 
