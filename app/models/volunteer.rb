@@ -1,8 +1,16 @@
 class Volunteer < ApplicationRecord
   enum :preferred_contact_method, { email: 0, sms: 1, both: 2 }
-  enum :current_funnel_stage, { inquiry: 0, application_eligible: 1, application_sent: 2, applied: 3, inactive: 4 }
   enum :inactive_reason, { time_expired: 0, no_response: 1, cancelled: 2, duplicate: 3, other: 4 }, prefix: true
 
+  # Statuses the funnel rules below depend on, each with a check. The full list of
+  # statuses is the volunteer_statuses table. Attending a session and bulk-sending applications only
+  # act on these, so staff move volunteers on from an added status themselves.
+  BUILT_IN_STAGES = %w[inquiry registered_for_info_session application_eligible application_sent applied deactivated].freeze
+  BUILT_IN_STAGES.each do |stage|
+    define_method(:"#{stage}?") { current_funnel_stage == stage }
+  end
+
+  belongs_to :volunteer_status, foreign_key: :current_funnel_stage, primary_key: :key
   belongs_to :referral_source, optional: true
   belongs_to :referred_by_volunteer, class_name: "Volunteer", optional: true
   belongs_to :vicinage, optional: true
@@ -23,9 +31,8 @@ class Volunteer < ApplicationRecord
   delegate :name, to: :vicinage, prefix: true, allow_nil: true
   delegate :name, to: :referral_source, prefix: true, allow_nil: true
 
-  scope :active, -> { where.not(current_funnel_stage: :inactive) }
-  scope :inactive_volunteers, -> { where(current_funnel_stage: :inactive) }
-  # `application_eligible` scope is already provided by enum `current_funnel_stage`
+  scope :active, -> { where.not(current_funnel_stage: :deactivated) }
+  scope :deactivated, -> { where(current_funnel_stage: :deactivated) }
   scope :never_attended, -> { where(first_session_attended_at: nil) }
   scope :awaiting_application_submission, lambda {
     where(current_funnel_stage: :application_sent).order(application_sent_at: :asc)
@@ -79,7 +86,7 @@ class Volunteer < ApplicationRecord
   end
 
   def can_reactivate?
-    inactive? && !inactive_reason_duplicate?
+    deactivated? && !inactive_reason_duplicate?
   end
 
   # A deactivated volunteer who inquires or registers again returns to the stage their history matches.
@@ -88,6 +95,12 @@ class Volunteer < ApplicationRecord
 
     assign_attributes(reactivated_at: Time.current, reactivation_count: reactivation_count + 1)
     change_status!(reactivation_stage, user: user, trigger: :event)
+  end
+
+  def mark_registered_for_info_session!
+    return unless inquiry? && registered_for_upcoming_session?
+
+    change_status!(:registered_for_info_session, trigger: :event)
   end
 
   def last_inquired_at
@@ -127,7 +140,7 @@ class Volunteer < ApplicationRecord
       when "rescheduled"
         reschedule_registration!(registration, new_information_session, user: user)
       when NoteCategory::DEACTIVATED_KEY
-        change_status!(:inactive, user: user)
+        change_status!(:deactivated, user: user)
       end
 
       note
@@ -159,7 +172,7 @@ class Volunteer < ApplicationRecord
 
     update!(first_session_attended_at: Time.current) unless first_session_attended_at.present?
     reactivate!(user: user)
-    change_status!(:application_eligible, user: user, trigger: :event) unless application_sent? || applied? || inactive?
+    change_status!(:application_eligible, user: user, trigger: :event) if inquiry? || registered_for_info_session?
   end
 
   # Staff action or automation: move to application_sent and record send time (idempotent on duplicate send).
@@ -167,7 +180,7 @@ class Volunteer < ApplicationRecord
     return false if application_sent_at.present?
 
     ActiveRecord::Base.transaction do
-      change_status!(:application_sent, user: user) unless applied? || inactive?
+      change_status!(:application_sent, user: user) unless applied? || deactivated?
       update!(application_sent_at: sent_at)
     end
     true
@@ -180,23 +193,25 @@ class Volunteer < ApplicationRecord
     end
   end
 
+  # Registered volunteers stay registered while they still have an upcoming session.
+  # Anyone who attended or has an application keeps their progress,
+  # and deactivated volunteers stay deactivated.
+  def return_to_inquiry_if_dropped_off!(user:)
+    return unless (registered_for_info_session? || application_eligible?) && !attended_session?
+    return if registered_for_upcoming_session?
+
+    change_status!(:inquiry, user: user, trigger: :event)
+  end
+
   private
 
   def reactivation_stage
     return :applied if application_submitted_at.present?
     return :application_sent if application_sent_at.present?
     return :application_eligible if attended_session?
+    return :registered_for_info_session if registered_for_upcoming_session?
 
     :inquiry
-  end
-
-  # Anyone who attended or has an application keeps their progress,
-  # and inactive volunteers stay inactive.
-  def return_to_inquiry_if_dropped_off!(user:)
-    return unless application_eligible? && !attended_session?
-    return if registered_for_upcoming_session?
-
-    change_status!(:inquiry, user: user, trigger: :event)
   end
 
   def registered_for_upcoming_session?
@@ -219,7 +234,7 @@ class Volunteer < ApplicationRecord
     attended_at = registration.information_session.scheduled_at
     registration.update!(status: :attended, checked_in_at: registration.checked_in_at || attended_at)
     update!(first_session_attended_at: attended_at) if first_session_attended_at.blank?
-    change_status!(:application_eligible, user: user, trigger: :event) if inquiry?
+    change_status!(:application_eligible, user: user, trigger: :event) if inquiry? || registered_for_info_session?
   end
 
   def reschedule_registration!(registration, new_information_session, user:)
@@ -257,7 +272,7 @@ class Volunteer < ApplicationRecord
     when :application_eligible then first_session_attended_at
     when :application_sent then application_sent_at
     when :applied then application_submitted_at
-    when :inactive then became_inactive_at
+    when :deactivated then became_inactive_at
     end
   end
 

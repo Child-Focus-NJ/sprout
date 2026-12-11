@@ -25,7 +25,7 @@ Given("these volunteers missed info sessions:") do |table|
 end
 
 Given("I am on the volunteers list page filtered to status {string}") do |label|
-  visit volunteers_path(status: VolunteersHelper::STATUS_BADGE_LABELS.key(label))
+  visit volunteers_path(status: VolunteerStatus.names.key(label))
 end
 
 When("I search volunteers for {string}") do |query|

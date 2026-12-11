@@ -17,7 +17,7 @@ RSpec.describe "Inquiry form walk-in check-in", type: :request do
 
   describe "POST /inquiry_form with session context" do
     it "reactivates a deactivated volunteer who walks in" do
-      volunteer = create(:volunteer, email: "walkin-back@childfocusnj.org", current_funnel_stage: :inactive)
+      volunteer = create(:volunteer, email: "walkin-back@childfocusnj.org", current_funnel_stage: :deactivated)
 
       expect do
         post inquiry_form_path, params: {
@@ -30,7 +30,7 @@ RSpec.describe "Inquiry form walk-in check-in", type: :request do
       end.not_to change(Volunteer, :count)
 
       volunteer.reload
-      expect(volunteer.status_changes.first).to have_attributes(from_funnel_stage: "Inactive", to_funnel_stage: "Application eligible")
+      expect(volunteer.status_changes.first).to have_attributes(from_funnel_stage: "Deactivated", to_funnel_stage: "Application eligible")
       expect(volunteer.reactivation_count).to eq(1)
       expect(SessionRegistration.find_by!(volunteer: volunteer, information_session: information_session)).to be_attended
     end

@@ -44,13 +44,13 @@ RSpec.describe "Application dashboard", type: :request do
       it "shows the headline numbers" do
         create_list(:volunteer, 2, current_funnel_stage: :inquiry, inquiry_date: Time.current)
         create(:volunteer, current_funnel_stage: :application_sent, application_sent_at: 5.days.ago)
-        create(:volunteer, current_funnel_stage: :inactive, inquiry_date: 2.years.ago)
+        create(:volunteer, current_funnel_stage: :deactivated, inquiry_date: 2.years.ago)
         create(:information_session, scheduled_at: 3.days.from_now)
 
         get application_dashboard_path
 
         tile_text = ->(id) { response.parsed_body.at_css("##{id}").text.squish }
-        expect(tile_text.call("stat-volunteers")).to include("Volunteers 4", "3 active · 1 inactive")
+        expect(tile_text.call("stat-volunteers")).to include("Volunteers 4", "3 active · 1 deactivated")
         expect(tile_text.call("stat-awaiting-submission")).to include("Awaiting submission 1", "Longest wait: 5 days")
         expect(tile_text.call("stat-upcoming-sessions")).to include("Upcoming info sessions 1")
         # 2 with an inquiry date this month + 1 without one, counted by when it was added

@@ -137,9 +137,8 @@ if Gem::Version.new(Capybara::VERSION) <= Gem::Version.new("3.40.0")
     rescue Selenium::WebDriver::Error::InvalidArgumentError
       raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
 
-      # Fail loudly: skipping the origin clear would leak localStorage and
-      # sessionStorage between scenarios without any error.
       origin = Capybara.current_session.server&.base_url
+
       unless origin
         raise Capybara::CapybaraError,
               "Cannot clear browser storage on reset: the Capybara server is not running"

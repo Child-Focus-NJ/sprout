@@ -10,7 +10,7 @@
           <p class="stat-tile__label">Volunteers</p>
           <p class="stat-tile__value"><%= number_with_delimiter(@metrics.total_volunteers) %></p>
           <p class="stat-tile__context">
-            <%= number_with_delimiter(@metrics.active_volunteers) %> active · <%= number_with_delimiter(@metrics.inactive_volunteers) %> inactive
+            <%= number_with_delimiter(@metrics.active_volunteers) %> active · <%= number_with_delimiter(@metrics.deactivated_volunteers) %> deactivated
           </p>
         </div>
 
