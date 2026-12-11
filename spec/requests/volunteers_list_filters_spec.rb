@@ -76,6 +76,43 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       expect(response.body).not_to include("Inquired")
     end
 
+    it "lists the Info Session tab newest sign-up first, with each session date and when they registered" do
+      session = create(:information_session)
+      session.update_column(:scheduled_at, Time.zone.local(2026, 12, 18, 18, 0))
+      maya = create(:volunteer, first_name: "Maya", last_name: "Patel", current_funnel_stage: :registered_for_info_session)
+      leo = create(:volunteer, first_name: "Leo", last_name: "Grant", current_funnel_stage: :registered_for_info_session)
+      create(:volunteer, first_name: "Ava", last_name: "Brooks", current_funnel_stage: :registered_for_info_session)
+      create(:session_registration, volunteer: maya, information_session: session, registered_at: Time.zone.local(2026, 12, 2, 9, 15))
+      create(:session_registration, volunteer: leo, information_session: session, created_at: Time.zone.local(2026, 12, 5, 15, 42))
+
+      get volunteers_path, params: { status: "registered_for_info_session" }
+
+      expect(listed_names).to eq([ "Leo Grant", "Maya Patel", "Ava Brooks" ])
+      subtexts = response.parsed_body.css("#volunteer-list .volunteer-subtext").map { |node| node.text.squish }
+      expect(subtexts[0]).to include("Session Dec 18, 2026, 6:00 PM", "Registered Dec 5, 2026, 3:42 PM")
+      expect(subtexts[1]).to include("Session Dec 18, 2026, 6:00 PM", "Registered Dec 2, 2026, 9:15 AM")
+      expect(subtexts[2]).to include("No session booked")
+    end
+
+    it "shows the session someone is still registered for, not a cancelled registration or an inactive session" do
+      kept = create(:information_session)
+      kept.update_column(:scheduled_at, Time.zone.local(2026, 12, 18, 18, 0))
+      dropped = create(:information_session)
+      dropped.update_column(:scheduled_at, Time.zone.local(2026, 12, 11, 18, 0))
+      inactive = create(:information_session)
+      inactive.update_columns(scheduled_at: Time.zone.local(2026, 12, 14, 18, 0), active: false)
+      ava = create(:volunteer, first_name: "Ava", last_name: "Brooks", current_funnel_stage: :registered_for_info_session)
+      create(:session_registration, volunteer: ava, information_session: kept, registered_at: Time.zone.local(2026, 12, 1, 10, 0))
+      create(:session_registration, volunteer: ava, information_session: dropped, status: :cancelled, registered_at: Time.zone.local(2026, 12, 4, 10, 0))
+      create(:session_registration, volunteer: ava, information_session: inactive, registered_at: Time.zone.local(2026, 12, 6, 10, 0))
+
+      get volunteers_path, params: { status: "registered_for_info_session" }
+
+      subtext = response.parsed_body.at_css("#volunteer-list .volunteer-subtext").text.squish
+      expect(subtext).to include("Session Dec 18, 2026, 6:00 PM", "Registered Dec 1, 2026, 10:00 AM")
+      expect(subtext).not_to include("Dec 11", "Dec 14")
+    end
+
     it "searches by name, and the tab counts follow the search" do
       get volunteers_path, params: { q: "ha" }
 

@@ -430,6 +430,18 @@ RSpec.describe Volunteer, type: :model do
       expect(volunteer.session_registrations.find_by!(information_session: later)).to be_registered
     end
 
+    it "records when they registered for the session they're rescheduled into, even one they'd cancelled before" do
+      later = create(:information_session, scheduled_at: 2.weeks.from_now)
+      cancelled = SessionRegistration.create!(volunteer: volunteer, information_session: later, status: :cancelled,
+                                              registered_at: 1.month.ago)
+
+      volunteer.add_note_with_outcome!(content: "Moving", user: admin, note_category: category("rescheduled"),
+                                       information_session: session, new_information_session: later)
+
+      expect(cancelled.reload).to be_registered
+      expect(cancelled.registered_at).to be_within(1.minute).of(Time.current)
+    end
+
     it "reactivates a deactivated volunteer who reschedules, as registered for the new session" do
       volunteer.update!(current_funnel_stage: :deactivated)
       later = create(:information_session, scheduled_at: 2.weeks.from_now)
