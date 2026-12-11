@@ -23,6 +23,8 @@ RSpec.describe ApplicationMailer, type: :mailer do
   end
 
   it "preserves the existing default when no sender is configured" do
+    allow(Mailchimp::TransactionalClient).to receive(:credentials_value).with(:from_email).and_return(nil)
+
     expect(InquiryMailer.confirmation("tester@example.org").from).to eq([ "noreply@childfocusnj.org" ])
   end
 end
