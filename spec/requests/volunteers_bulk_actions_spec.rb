@@ -201,7 +201,7 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
 
   describe "POST /volunteers/bulk_send_email" do
     include ActiveJob::TestHelper
-    include_context "Mailchimp email enabled"
+    include_context "Mailchimp email provider"
 
     let(:template) do
       CommunicationTemplate.create!(
@@ -219,11 +219,19 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       expect(response).to redirect_to("/volunteers?status=inquiry")
       expect(flash[:notice]).to eq('Sending "Info session invite" to 2 volunteers. Each email is on their timeline.')
 
-      mails = ActionMailer::Base.deliveries
-      expect(mails.flat_map(&:to)).to contain_exactly(harry.email, nora.email)
-      harry_mail = mails.find { |mail| mail.to == [ harry.email ] }
-      expect(harry_mail.subject).to eq("Hi Harry")
-      expect(harry_mail.body.encoded).to include("Hello Harry Kane, join us!")
+      expect(email_client).to have_received(:send_email).with(
+        to: harry.email,
+        subject: "Hi Harry",
+        text_body: "Hello Harry Kane, join us!"
+      ).once
+
+      expect(email_client).to have_received(:send_email).with(
+        to: nora.email,
+        subject: "Hi Nora",
+        text_body: "Hello Nora Nophone, join us!"
+      ).once
+
+      expect(email_client).to have_received(:send_email).exactly(2).times
 
       communication = harry.communications.email.sole
       expect(communication).to be_sent
@@ -238,7 +246,7 @@ RSpec.describe "Bulk actions on the volunteer list", type: :request do
       end.to have_enqueued_job(SendTemplateEmailJob).exactly(2).times
 
       expect(Communication.email.pending.count).to eq(2)
-      expect(ActionMailer::Base.deliveries).to be_empty
+      expect(email_client).not_to have_received(:send_email)
     end
 
     it "refuses inactive, SMS, or missing templates" do

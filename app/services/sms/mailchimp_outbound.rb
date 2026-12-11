@@ -15,6 +15,12 @@ module Sms
     class ConfigurationError < Error; end
     class InvalidTemplateError < Error; end
 
+    def self.sending_enabled?
+      ActiveModel::Type::Boolean.new.cast(
+        ENV.fetch("SPROUT_SMS_MAILCHIMP_ENABLED", Rails.env.production?)
+      )
+    end
+
     def self.template!(id)
       CommunicationTemplate.active.sms.find_by(id: id) ||
         raise(InvalidTemplateError, "Choose an active SMS template or write a custom message")
@@ -37,7 +43,7 @@ module Sms
       unless CONSENT_TYPES.include?(consent)
         raise MissingConsentError, "Select the SMS consent the volunteer has provided"
       end
-      unless ActiveModel::Type::Boolean.new.cast(ENV.fetch("SPROUT_SMS_MAILCHIMP_ENABLED", "false"))
+      unless sending_enabled?
         raise ConfigurationError, "SMS sending is not enabled. Contact your administrator."
       end
 

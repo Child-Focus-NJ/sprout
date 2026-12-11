@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe SendTemplateEmailJob, type: :job do
-  include_context "Mailchimp email enabled"
+  include_context "Mailchimp email provider"
 
   let(:volunteer) { create(:volunteer, first_name: "Jane", email: "jane@childfocusnj.org") }
   let(:template) do
@@ -15,9 +15,11 @@ RSpec.describe SendTemplateEmailJob, type: :job do
   it "sends the recorded email and marks it sent" do
     described_class.perform_now(communication.id)
 
-    mail = ActionMailer::Base.deliveries.last
-    expect(mail.to).to eq([ "jane@childfocusnj.org" ])
-    expect(mail.subject).to eq("Hi Jane")
+    expect(email_client).to have_received(:send_email).with(
+      to: "jane@childfocusnj.org", subject: "Hi Jane", text_body: "Hello Jane"
+    ).once
+
+    expect(communication.reload.external_id).to eq("spec-email-id")
     expect(communication.reload).to be_sent
     expect(communication.sent_at).to be_present
   end
@@ -27,7 +29,7 @@ RSpec.describe SendTemplateEmailJob, type: :job do
 
     described_class.perform_now(communication.id)
 
-    expect(ActionMailer::Base.deliveries).to be_empty
+    expect(email_client).not_to have_received(:send_email)
   end
 
   it "skips an email another person has already claimed" do
@@ -35,7 +37,7 @@ RSpec.describe SendTemplateEmailJob, type: :job do
 
     described_class.perform_now(communication.id)
 
-    expect(ActionMailer::Base.deliveries).to be_empty
+    expect(email_client).not_to have_received(:send_email)
   end
 
   it "marks the email failed without sending if email was turned off after it was queued" do
@@ -43,7 +45,7 @@ RSpec.describe SendTemplateEmailJob, type: :job do
 
     described_class.perform_now(communication.id)
 
-    expect(ActionMailer::Base.deliveries).to be_empty
+    expect(email_client).not_to have_received(:send_email)
     expect(communication.reload).to be_failed
     expect(communication.error_message).to eq(Email::DISABLED_MESSAGE)
   end
@@ -55,16 +57,44 @@ RSpec.describe SendTemplateEmailJob, type: :job do
     expect { described_class.perform_now(communication.id) }.to raise_error(ActiveRecord::RecordInvalid)
     described_class.perform_now(communication.id)
 
-    expect(ActionMailer::Base.deliveries.size).to eq(1)
+    expect(email_client).to have_received(:send_email).once
     expect(communication.reload).to be_sending
   end
 
-  it "marks the email failed with reason when sending fails" do
-    allow(TemplateMailer).to receive(:follow_up).and_raise(StandardError, "SMTP down")
+  it "records queued emails without marking them sent prematurely" do
+    allow(email_client).to receive(:send_email).and_return({
+      "status" => "queued", "external_id" => "queued-email",
+      "to" => volunteer.email
+    })
 
-    expect { described_class.perform_now(communication.id) }.to raise_error(StandardError, "SMTP down")
+    described_class.perform_now(communication.id)
+
+    expect(communication.reload).to be_queued
+    expect(communication.external_id).to eq("queued-email")
+    expect(communication.sent_at).to be_nil
+  end
+
+  it "does not resend an email with an uncertain delivery result" do
+    allow(email_client).to receive(:send_email)
+      .and_raise(Mailchimp::TransactionalClient::UncertainDeliveryError)
+
+    expect { described_class.perform_now(communication.id) }
+      .to raise_error(Email::MailchimpOutbound::Error)
+
+    described_class.perform_now(communication.id)
+
+    expect(communication.reload).to be_sending
+    expect(email_client).to have_received(:send_email).once
+  end
+
+  it "marks the email failed with reason when sending fails" do
+    allow(email_client).to receive(:send_email)
+      .and_raise(Mailchimp::TransactionalClient::ApiError)
+
+    expect { described_class.perform_now(communication.id) }
+      .to raise_error(Email::MailchimpOutbound::Error)
 
     expect(communication.reload).to be_failed
-    expect(communication.error_message).to eq("SMTP down")
+    expect(communication.error_message).to eq("Email could not be sent. Check Mailchimp configuration.")
   end
 end

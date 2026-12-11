@@ -47,6 +47,7 @@ module Email
       send_message!(communication)
     end
 
+    # Sends an existing communication and runs the optional block on acceptance.
     def self.send_message!(communication)
       result = Mailchimp::TransactionalClient.new.send_email(
         to: communication.email_to, subject: communication.subject, text_body: communication.body
@@ -72,6 +73,7 @@ module Email
             communication.volunteer.record_application_sent!(user: communication.sent_by_user, sent_at: communication.sent_at)
           end
         end
+        yield if block_given? && !communication.failed?
       end
       raise Error, "Mailchimp rejected the email. Check the communication history for details." if communication.failed?
 
@@ -85,6 +87,5 @@ module Email
       communication.update!(status: :failed, error_message: message)
       raise Error, message
     end
-    private_class_method :send_message!
   end
 end
