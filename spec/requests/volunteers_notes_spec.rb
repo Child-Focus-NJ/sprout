@@ -71,14 +71,29 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       expect(volunteer.notes.last.note_category).to eq(NoteCategory.default)
     end
 
-    it "offers the categories that update records only on the profile" do
+    it "offers the same categories on the profile and the Volunteers list" do
+      phone_call
       NoteCategory.create!(key: "no_show", name: "No-show")
+      NoteCategory.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated")
 
       get volunteer_path(volunteer)
-      expect(response.parsed_body.css("#dialog-note-category option").map(&:text)).to include("Note", "No-show")
+      on_profile = response.parsed_body.css("#dialog-note-category option").map(&:text)
 
       get volunteers_path
-      expect(response.parsed_body.css("#dialog-note-category option").map(&:text)).to eq([ "Note" ])
+      on_list = response.parsed_body.css("#dialog-note-category option").map(&:text)
+
+      expect(on_profile).to include("Note", "Phone call", "No-show", "Deactivated")
+      expect(on_list).to eq(on_profile)
+    end
+
+    it "marks the categories that update records so a group of volunteers only gets the plain ones" do
+      phone_call
+      NoteCategory.create!(key: "no_show", name: "No-show")
+
+      get volunteers_path
+
+      updating = response.parsed_body.css("#dialog-note-category option[data-updates-records='true']").map(&:text)
+      expect(updating).to eq([ "No-show" ])
     end
 
     it "lists every category in the timeline filter" do
@@ -166,8 +181,17 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       expect(registration.reload).to be_registered
     end
 
+    it "records a session outcome from the Volunteers list and returns there" do
+      post add_note_volunteer_path(volunteer),
+           params: { note: "Didn't come", note_category_id: no_show.id, information_session_id: session.id,
+                     return_to: "/volunteers?q=notes" }
+
+      expect(response).to redirect_to("/volunteers?q=notes")
+      expect(registration.reload).to be_no_show
+    end
+
     it "deactivates the volunteer for a Deactivated note" do
-      deactivated = NoteCategory.create!(key: "deactivated", name: "Deactivated")
+      deactivated = NoteCategory.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated")
 
       post add_note_volunteer_path(volunteer), params: { note: "Moved away", note_category_id: deactivated.id }
 
@@ -182,7 +206,7 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
              params: { volunteer_ids: [ volunteer.id, other.id ], note: "Didn't come", note_category_id: no_show.id }
       end.not_to change(Note, :count)
 
-      expect(flash[:alert]).to eq("No-show notes update one volunteer's records, so add them from their profile")
+      expect(flash[:alert]).to eq("No-show notes update one volunteer's records, so add them one volunteer at a time")
     end
   end
 

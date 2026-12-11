@@ -67,6 +67,12 @@ RSpec.describe "db/seeds.rb" do
     expect(VolunteerStatus.ordered.pluck(:key)).to eq(Volunteer::BUILT_IN_STAGES)
   end
 
+  it "links the Deactivated note category to the Deactivated status" do
+    load_seeds
+
+    expect(NoteCategory.find_by!(key: "deactivated").volunteer_status).to eq(VolunteerStatus.find_by!(key: "deactivated"))
+  end
+
   it "seeds Availability as a plain note category" do
     load_seeds
 

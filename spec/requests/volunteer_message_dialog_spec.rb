@@ -80,6 +80,26 @@ RSpec.describe "Note / SMS / email popup", type: :request do
       expect(page_html.css("dialog#message-dialog").size).to eq(1)
       expect(page_html.at_css("dialog#message-dialog input[name='return_to']")["value"]).to eq("/volunteers?q=o")
     end
+
+    it "sends each volunteer's info sessions, newest first, for the Session picker" do
+      earlier = create(:information_session, name: "Earlier", scheduled_at: 2.weeks.from_now)
+      later = create(:information_session, name: "Later", scheduled_at: 3.weeks.from_now)
+      create(:session_registration, volunteer: with_phone, information_session: earlier)
+      create(:session_registration, volunteer: with_phone, information_session: later)
+      without_phone
+
+      get volunteers_path
+
+      rows = page_html.css(".volunteer-row")
+      phoebe_row = rows.find { |row| row.text.include?("Phoebe Phone") }
+      nora_row = rows.find { |row| row.text.include?("Nora Nophone") }
+      phoebe_row.css("button[data-message-dialog-open]").each do |button|
+        expect(JSON.parse(button["data-note-sessions"])).to eq([ [ later.label, later.id ], [ earlier.label, earlier.id ] ])
+      end
+      expect(JSON.parse(nora_row.at_css("button[data-message-dialog-open='note']")["data-note-sessions"])).to eq([])
+      expect(page_html.at_css("dialog#message-dialog select[name='information_session_id']")).to be_present
+      expect(page_html.at_css("dialog#message-dialog select[name='new_information_session_id']")).to be_present
+    end
   end
 
   describe "contact details" do
