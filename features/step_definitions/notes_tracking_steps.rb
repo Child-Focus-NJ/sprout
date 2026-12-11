@@ -170,3 +170,60 @@ end
 Then("{string} should have the note {string}") do |name, content|
   expect(find_or_create_volunteer_by_name(name).notes.pluck(:content)).to include(content)
 end
+
+When("I request deletion of the note {string}") do |content|
+  within(find(".note-entry", text: content)) do
+    expect(page).not_to have_link("Delete note")
+
+    toggle = find("summary[aria-label='Note actions']")
+    toggle.click
+
+    expect(page).to have_link("Edit note")
+    expect(page).to have_link("Delete note")
+
+    toggle.send_keys(:escape)
+    expect(page).not_to have_link("Delete note")
+
+    toggle.click
+    click_link "Delete note"
+  end
+end
+
+Then("I should see the note deletion confirmation") do
+  expect(page).to have_css('[aria-label="Confirm note deletion"]')
+  expect(page).to have_content("Permanently delete this note?")
+  expect(page).to have_button("Yes, delete note")
+
+  dialog = find("#note-delete-confirmation")
+  expect(dialog.evaluate_script("this.matches(':modal')")).to be true
+
+  expect(dialog.evaluate_script(<<~JS)).to be true
+    (() => {
+      const bounds = this.getBoundingClientRect();
+      return Math.abs(bounds.left + bounds.width / 2 - window.innerWidth / 2) < 10 &&
+        Math.abs(bounds.top + bounds.height / 2 - window.innerHeight / 2) < 10;
+    })()
+  JS
+end
+
+When("I cancel the note deletion") do
+  within('[aria-label="Confirm note deletion"]') do
+    click_link "Cancel"
+  end
+end
+
+When("I confirm the note deletion") do
+  within('[aria-label="Confirm note deletion"]') do
+    click_button "Yes, delete note"
+  end
+end
+
+Then("the note {string} should be gone after refreshing") do |content|
+  expect(page).to have_content("Note deleted")
+  expect(page).not_to have_content(content)
+
+  visit current_url
+
+  expect(page).not_to have_content(content)
+  expect(@volunteer.notes.exists?(content: content)).to be false
+end

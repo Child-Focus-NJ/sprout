@@ -21,6 +21,26 @@ This short guide assumes you have no prior application/database deployed and tha
 5. `heroku config:set RAILS_MASTER_KEY="$(cat config/master.key)"` - passes the value of the encryption master key to the application, so that keys used for external services (Mailchimp,
 Mandrill, Google OAuth) work correctly. This will restart the application to apply the variables.
 
+## Reporting date ranges
+
+Reports use the current date when End Date is omitted.
+
+The maximum report lookback can be configured after CASA approves
+a retention period:
+
+```bash
+heroku config:set SPROUT_REPORT_MAX_LOOKBACK_YEARS=10 -a <appname>
+```
+
+The value above is an example, not an approved limit.
+The setting must be a positive integer.
+
+Until this setting is configured, no maximum lookback policy is imposed.
+
+Information session sign-ups count existing registration records
+by scheduled session date. Applications are counted by submission date.
+Both include the entire final day of the requested date range.
+
 ## SMS and email delivery
 
 SMS and email sending are enabled by default in the Rails production

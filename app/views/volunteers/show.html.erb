@@ -137,6 +137,9 @@
       else "entry"
       end %>
       <%= tag.div class: css_class, data: { timestamp: entry[:time]&.iso8601 } do %>
+        <% note = entry[:note] %>
+        <% editing_note = note&.editable_by?(current_user) && params[:edit_note_id] == note.id.to_s %>
+        <% confirming_note_deletion = note&.deletable_by?(current_user) && params[:confirm_delete_note_id] == note.id.to_s && !editing_note %>
         <div class="entry__meta">
           <strong><%= entry[:heading] || timeline_entry_label(entry[:kind]) %></strong>
           <% if entry[:status].present? %>
@@ -145,9 +148,11 @@
           <% if entry[:time].present? %>
             <time datetime="<%= entry[:time].iso8601 %>"><%= entry[:time].strftime("%m/%d/%Y %H:%M") %></time>
           <% end %>
+          <% if note&.editable_by?(current_user) && !editing_note && !confirming_note_deletion %>
+            <%= render "note_actions", note: note %>
+          <% end %>
         </div>
-        <% note = entry[:note] %>
-        <% if note && params[:edit_note_id] == note.id.to_s && note.editable_by?(current_user) %>
+        <% if editing_note %>
           <%= render "note_edit_form", note: note %>
         <% else %>
           <% if entry[:subject].present? %>
@@ -170,11 +175,34 @@
             <% if note&.edited? %>
               <span class="entry__edited">· Edited <time datetime="<%= note.edited_at.iso8601 %>"><%= note.edited_at.strftime("%m/%d/%Y %H:%M") %></time></span>
             <% end %>
-            <% if note&.editable_by?(current_user) && params[:edit_note_id] != note.id.to_s %>
-              <%= link_to "Edit", volunteer_path(@volunteer, filter: params[:filter].presence, edit_note_id: note.id),
-                    class: "entry__edit-link", aria: { label: "Edit note" } %>
-            <% end %>
           </div>
+        <% end %>
+
+        <% if confirming_note_deletion %>
+          <dialog open id="note-delete-confirmation"
+                  class="fixed inset-0 z-50 m-auto w-11/12 max-w-md rounded-lg border border-gray-200 bg-white p-6 shadow-xl backdrop:bg-black/40"
+                  aria-labelledby="note-delete-title"
+                  aria-describedby="note-delete-description">
+            <h2 id="note-delete-title" class="text-lg font-semibold text-gray-900">
+              Delete note?
+            </h2>
+
+            <p id="note-delete-description" class="delete-confirm-inline__message mt-3">
+              Permanently delete this note?
+            </p>
+
+            <p class="mt-1 text-sm text-gray-600">
+              This action cannot be undone.
+            </p>
+
+            <div class="delete-confirm-inline mt-4" role="group" aria-label="Confirm note deletion">
+              <%= link_to "Cancel", volunteer_path(@volunteer, filter: params[:filter].presence),
+                    class: "button-link", autofocus: true %>
+              <%= button_to "Yes, delete note",
+                    delete_note_volunteer_path(@volunteer, note_id: note.id, filter: params[:filter].presence),
+                    method: :delete, class: "btn-delete" %>
+            </div>
+          </dialog>
         <% end %>
       <% end %>
     <% end %>
