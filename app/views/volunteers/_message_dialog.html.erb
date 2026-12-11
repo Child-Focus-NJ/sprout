@@ -1,9 +1,8 @@
 <%# One popup for adding a note, sending an SMS or sending an email. Buttons made with message_dialog_button
-    fill in which volunteer it's for and open it on the right tab. On a profile (volunteer given) it
-    also offers the categories that update that volunteer's sessions or status; lists only offer plain ones. %>
-<% volunteer = local_assigns[:volunteer] %>
+    fill in which volunteer it's for, with their info sessions, and open it on the right tab. It offers the
+    same categories on a profile and the Volunteers list, including the ones that update that volunteer's
+    sessions or status. For several volunteers at once it only offers the plain ones. %>
 <% default_category = NoteCategory.default %>
-<% note_categories = volunteer ? NoteCategory.ordered : NoteCategory.plain.ordered %>
 <dialog id="message-dialog" class="message-dialog" aria-labelledby="message-dialog-title">
   <div class="message-dialog__body">
     <div class="message-dialog__header">
@@ -30,29 +29,26 @@
       <label for="dialog-note-category">Category</label>
       <%= select_tag :note_category_id,
                      options_for_select(
-                       note_categories.map do |category|
+                       NoteCategory.ordered.map do |category|
                          [ category.name, category.id,
-                           { data: { needs_session: category.session_outcome?, needs_new_session: category.rescheduled? } } ]
+                           { data: { needs_session: category.session_outcome?, needs_new_session: category.rescheduled?,
+                                     updates_records: category.updates_records? } } ]
                        end,
                        default_category.id
                      ),
                      id: "dialog-note-category", class: "input-large", data: { message_dialog_category: true } %>
-      <% if volunteer %>
-        <div class="message-dialog__session" data-message-dialog-session hidden>
-          <label for="dialog-note-session">Session</label>
-          <%= select_tag :information_session_id,
-                         options_from_collection_for_select(
-                           volunteer.information_sessions.order(scheduled_at: :desc), :id, :label
-                         ),
-                         include_blank: "Select...", id: "dialog-note-session", class: "input-large", disabled: true %>
-        </div>
-        <div class="message-dialog__session" data-message-dialog-new-session hidden>
-          <label for="dialog-note-new-session">Rescheduled to</label>
-          <%= select_tag :new_information_session_id,
-                         options_from_collection_for_select(InformationSession.upcoming, :id, :label),
-                         include_blank: "Select...", id: "dialog-note-new-session", class: "input-large", disabled: true %>
-        </div>
-      <% end %>
+      <div class="message-dialog__session" data-message-dialog-session hidden>
+        <label for="dialog-note-session">Session</label>
+        <%# Filled in with the chosen volunteer's sessions when the popup opens %>
+        <%= select_tag :information_session_id, nil,
+                       include_blank: "Select...", id: "dialog-note-session", class: "input-large", disabled: true %>
+      </div>
+      <div class="message-dialog__session" data-message-dialog-new-session hidden>
+        <label for="dialog-note-new-session">Rescheduled to</label>
+        <%= select_tag :new_information_session_id,
+                       options_from_collection_for_select(InformationSession.upcoming, :id, :label),
+                       include_blank: "Select...", id: "dialog-note-new-session", class: "input-large", disabled: true %>
+      </div>
       <label for="dialog-note">Note</label>
       <textarea id="dialog-note" name="note" rows="4" maxlength="<%= Note::MAX_CONTENT_LENGTH %>" required data-autogrow
                 placeholder="Type your note here."></textarea>
@@ -164,6 +160,7 @@
 
       // Start fresh for different recipients so a draft never goes to the wrong person.
       if (openFor !== target.key) {
+        setSessions(opener);
         dialog.querySelectorAll("textarea, input[type='text']").forEach((box) => { box.value = ""; });
         dialog.querySelectorAll("select").forEach((menu) => {
           menu.selectedIndex = Math.max(0, [...menu.options].findIndex((option) => option.defaultSelected));
@@ -173,6 +170,7 @@
         panels.email.dispatchEvent(new Event("email-recipient-changed", { bubbles: true }));
         openFor = target.key;
       }
+      setCategories(bulk);
       showSessionPickers();
 
       title.textContent = `Message ${target.name}`;
@@ -272,10 +270,24 @@
       needsNewSession: dialog.querySelector("[data-message-dialog-new-session]")
     };
 
+    // The Session picker lists the info sessions of the volunteer whose button opened the popup
+    function setSessions(opener) {
+      const menu = sessionPickers.needsSession.querySelector("select");
+      const sessions = JSON.parse(opener.dataset.noteSessions || "[]");
+      menu.replaceChildren(menu.options[0], ...sessions.map(([label, id]) => new Option(label, id)));
+    }
+
+    // Categories that update records are for one volunteer, so several at once only get the plain ones
+    function setCategories(bulk) {
+      category.querySelectorAll("option[data-updates-records='true']").forEach((option) => {
+        option.hidden = bulk;
+        option.disabled = bulk;
+      });
+    }
+
     function showSessionPickers() {
       const option = category.selectedOptions[0];
       Object.entries(sessionPickers).forEach(([need, picker]) => {
-        if (!picker) return;
         const shown = option?.dataset[need] === "true";
         const menu = picker.querySelector("select");
         picker.hidden = !shown;

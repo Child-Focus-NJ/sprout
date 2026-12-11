@@ -7,7 +7,7 @@ class VolunteersController < ApplicationController
     @vicinages = Vicinage.numerical
     @inquiry_sources = ReferralSource.active.menu_order
 
-    matching = Volunteer.includes(:vicinage).order(:first_name, :last_name)
+    matching = Volunteer.includes(:vicinage, :information_sessions).order(:first_name, :last_name)
     matching = matching.search_matching(@filters[:q]) if @filters[:q]
     matching = matching.where(vicinage_id: @filters[:vicinage_id]) if @filters[:vicinage_id]
     matching = matching.where(referral_source_id: @filters[:referral_source_id]) if @filters[:referral_source_id]
@@ -174,7 +174,7 @@ class VolunteersController < ApplicationController
 
     note_category = selected_note_category
     if note_category&.updates_records?
-      redirect_to list_path, alert: "#{note_category.name} notes update one volunteer's records, so add them from their profile"
+      redirect_to list_path, alert: "#{note_category.name} notes update one volunteer's records, so add them one volunteer at a time"
       return
     end
 

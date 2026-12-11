@@ -1,12 +1,14 @@
 class NoteCategory < ApplicationRecord
   DEFAULT_KEY = "note".freeze
   SESSION_OUTCOME_KEYS = %w[attended_info_session no_show rescheduled cancelled].freeze
-  DEACTIVATED_KEY = "deactivated".freeze
 
   has_many :notes
+  belongs_to :volunteer_status, foreign_key: :volunteer_status_key, primary_key: :key, optional: true
 
   validates :name, presence: true, uniqueness: true
+  validate :name_free_for_volunteer_status, if: -> { volunteer_status && will_save_change_to_name? }
 
+  after_update :rename_volunteer_status, if: -> { volunteer_status && saved_change_to_name? }
   before_destroy :prevent_removing_built_in
   before_destroy :move_notes_to_default
 
@@ -29,15 +31,25 @@ class NoteCategory < ApplicationRecord
     key == "rescheduled"
   end
 
-  def deactivates?
-    key == DEACTIVATED_KEY
+  def sets_status?
+    volunteer_status_key.present?
   end
 
   def updates_records?
-    session_outcome? || deactivates?
+    session_outcome? || sets_status?
   end
 
   private
+
+  def name_free_for_volunteer_status
+    return unless VolunteerStatus.where(name: name).where.not(key: volunteer_status_key).exists?
+
+    errors.add(:name, "is already used by another volunteer status")
+  end
+
+  def rename_volunteer_status
+    volunteer_status.update!(name: name) unless volunteer_status.name == name
+  end
 
   def prevent_removing_built_in
     return unless built_in?
