@@ -266,6 +266,209 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
     end
   end
 
+  describe "DELETE /volunteers/:id/notes/:note_id" do
+    let!(:note) { volunteer.add_staff_note!(content: "Duplicate follow-up note", user: user) }
+
+    it "allows authors to delete their own notes" do
+      expect do
+        delete delete_note_volunteer_path(volunteer, note_id: note.id)
+      end.to change(Note, :count).by(-1)
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(volunteer_path(volunteer))
+      expect(flash[:notice]).to eq("Note deleted")
+      expect(Note.exists?(note.id)).to be false
+
+      follow_redirect!
+      expect(response.body).not_to include("Duplicate follow-up note")
+
+      get volunteer_path(volunteer)
+      expect(response.body).not_to include("Duplicate follow-up note")
+    end
+
+    it "preserves the note and displays an error when deletion fails" do
+      allow_any_instance_of(Note).to receive(:destroy) do |record|
+        record.errors.add(:base, "Note could not be deleted")
+        false
+      end
+
+      expect do
+        delete delete_note_volunteer_path(volunteer, note_id: note.id),
+               params: { filter: "notes" }
+      end.not_to change(Note, :count)
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(volunteer_path(volunteer, filter: "notes"))
+      expect(flash[:alert]).to eq("Note could not be deleted")
+      expect(Note.exists?(note.id)).to be true
+    end
+
+    it "keeps the selected timeline filter after deletion" do
+      delete delete_note_volunteer_path(volunteer, note_id: note.id),
+             params: { filter: "notes" }
+
+      expect(response).to redirect_to(volunteer_path(volunteer, filter: "notes"))
+    end
+
+    it "does not delete notes written by another user" do
+      login_as(create(:user), scope: :user)
+
+      expect do
+        delete delete_note_volunteer_path(volunteer, note_id: note.id)
+      end.not_to change(Note, :count)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Note.exists?(note.id)).to be true
+    end
+
+    it "does not grant admins permission to delete another user's notes" do
+      login_as(create(:user, role: :admin), scope: :user)
+
+      delete delete_note_volunteer_path(volunteer, note_id: note.id)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Note.exists?(note.id)).to be true
+    end
+
+    it "does not delete automatically generated communication notes" do
+      automatic = volunteer.add_staff_note!(
+        content: "Reminder email sent",
+        user: user,
+        note_type: :communication
+      )
+
+      delete delete_note_volunteer_path(volunteer, note_id: automatic.id)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Note.exists?(automatic.id)).to be true
+    end
+
+    it "protects notes that changed an information session outcome" do
+      session = create(:information_session)
+
+      registration = SessionRegistration.create!(
+        volunteer: volunteer,
+        information_session: session,
+        status: :registered
+      )
+
+      category = NoteCategory.find_or_create_by!(key: "no_show") do |record|
+        record.name = "No-show"
+      end
+
+      outcome = volunteer.add_note_with_outcome!(
+        content: "Did not attend",
+        user: user,
+        note_category: category,
+        information_session: session
+      )
+
+      delete delete_note_volunteer_path(volunteer, note_id: outcome.id)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Note.exists?(outcome.id)).to be true
+      expect(registration.reload).to be_no_show
+    end
+
+    it "rejects note IDs belonging to a different volunteer" do
+      other = create(:volunteer)
+
+      delete delete_note_volunteer_path(other, note_id: note.id)
+
+      expect(response).to have_http_status(:not_found)
+      expect(Note.exists?(note.id)).to be true
+    end
+
+    it "rejects deletion of a note that no longer exists" do
+      note.destroy!
+
+      delete delete_note_volunteer_path(volunteer, note_id: note.id)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "requires authentication" do
+      logout(:user)
+
+      delete delete_note_volunteer_path(volunteer, note_id: note.id)
+
+      expect(response).to redirect_to(login_path)
+      expect(Note.exists?(note.id)).to be true
+    end
+
+    it "only displays the delete action for eligible notes" do
+      volunteer.add_staff_note!(content: "Another person's note", user: create(:user))
+
+      volunteer.add_staff_note!(
+        content: "Automatic communication note",
+        user: user,
+        note_type: :communication
+      )
+
+      get volunteer_path(volunteer)
+
+      links = response.parsed_body.css(".entry__delete-link")
+
+      expect(links.size).to eq(1)
+      expect(links.first["href"]).to include("confirm_delete_note_id=#{note.id}")
+    end
+
+    it "places eligible actions in a collapsed menu beside the timestamp" do
+      volunteer.add_staff_note!(content: "Another person's note", user: create(:user))
+
+      get volunteer_path(volunteer)
+
+      menus = response.parsed_body.css(".entry__meta details.note-actions")
+
+      expect(menus.size).to eq(1)
+      expect(menus.first["open"]).to be_nil
+      expect(menus.first.at_css("summary")["aria-label"]).to eq("Note actions")
+      expect(menus.first.at_css(".entry__edit-link").text.squish).to eq("Edit note")
+      expect(menus.first.at_css(".entry__delete-link").text.squish).to eq("Delete note")
+      expect(response.parsed_body.css(".entry__byline a")).to be_empty
+    end
+
+    it "keeps Edit available but hides Delete for protected outcome notes" do
+      category = NoteCategory.find_or_create_by!(key: "no_show") do |record|
+        record.name = "No-show"
+      end
+
+      outcome = volunteer.add_staff_note!(
+        content: "Protected outcome",
+        user: user,
+        note_category: category
+      )
+
+      get volunteer_path(volunteer)
+
+      menu = response.parsed_body.css(".note-actions").find do |element|
+        element.at_css(".entry__edit-link")["href"].include?("edit_note_id=#{outcome.id}")
+      end
+
+      expect(menu).to be_present
+      expect(menu.at_css(".entry__delete-link")).to be_nil
+    end
+
+    it "displays a confirmation without deleting the note" do
+      expect do
+        get volunteer_path(volunteer, confirm_delete_note_id: note.id, filter: "notes")
+      end.not_to change(Note, :count)
+
+      confirmation = response.parsed_body.at_css('[aria-label="Confirm note deletion"]')
+
+      expect(confirmation).to be_present
+      dialog = response.parsed_body.at_css("dialog#note-delete-confirmation")
+
+      expect(dialog).to be_present
+      expect(dialog.at_css(".delete-confirm-inline")).to be_present
+      expect(dialog.at_css(".delete-confirm-inline__message").text.squish)
+        .to eq("Permanently delete this note?")
+      expect(confirmation.at_css("button").text).to eq("Yes, delete note")
+      expect(confirmation.at_css("input[name='_method']")["value"]).to eq("delete")
+      expect(confirmation.at_css("a")["href"]).to eq(volunteer_path(volunteer, filter: "notes"))
+    end
+  end
+
   describe "GET /volunteers/:id with timeline filter" do
     before do
       volunteer.add_staff_note!(content: "Profile note", user: user, note_type: :general)

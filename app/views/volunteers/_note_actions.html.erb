@@ -1,0 +1,32 @@
+<details class="note-actions relative shrink-0 self-center">
+  <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border border-transparent text-gray-600 hover:border-gray-200 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500 [&::-webkit-details-marker]:hidden"
+           aria-label="Note actions" title="Note actions">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor">
+      <circle cx="5" cy="12" r="1.8"/>
+      <circle cx="12" cy="12" r="1.8"/>
+      <circle cx="19" cy="12" r="1.8"/>
+    </svg>
+  </summary>
+
+  <div class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+    <%= link_to volunteer_path(@volunteer, filter: params[:filter].presence, edit_note_id: note.id),
+                class: "entry__edit-link flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 no-underline hover:bg-gray-100" do %>
+      <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m16 3 5 5M4 15 16 3a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L9 20l-6 1z"/>
+      </svg>
+      Edit note
+    <% end %>
+
+    <% if note.deletable_by?(current_user) %>
+      <div class="my-1 border-t border-gray-200"></div>
+
+      <%= link_to volunteer_path(@volunteer, filter: params[:filter].presence, confirm_delete_note_id: note.id),
+                  class: "entry__delete-link flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-red-700 no-underline hover:bg-red-50" do %>
+        <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/>
+        </svg>
+        Delete note
+      <% end %>
+    <% end %>
+  </div>
+</details>
