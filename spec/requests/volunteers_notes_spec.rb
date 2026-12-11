@@ -119,6 +119,23 @@ RSpec.describe "Volunteer notes (US8)", type: :request do
       expect(volunteer.session_registrations.find_by!(information_session: later)).to be_registered
     end
 
+    it "moves someone at inquiry to registered for info session when they're rescheduled into an upcoming session" do
+      rescheduled = NoteCategory.create!(key: "rescheduled", name: "Rescheduled")
+      past = create(:information_session)
+      past.update_column(:scheduled_at, 1.week.ago)
+      missed = create(:volunteer, first_name: "Nina", last_name: "Alvarez")
+      SessionRegistration.create!(volunteer: missed, information_session: past, status: :registered)
+
+      post add_note_volunteer_path(missed), params: {
+        note: "Moving her to the next one", note_category_id: rescheduled.id,
+        information_session_id: past.id, new_information_session_id: session.id
+      }
+      follow_redirect!
+
+      expect(response.parsed_body.at_css(".volunteer-profile-header__title .status-badge").text.squish).to eq("Registered for info session")
+      expect(response.parsed_body.at_css(".timeline").text.squish).to include("Inquiry → Registered for info session")
+    end
+
     it "won't reschedule to an inactive session" do
       rescheduled = NoteCategory.create!(key: "rescheduled", name: "Rescheduled")
       inactive = create(:information_session, scheduled_at: 2.weeks.from_now, active: false)

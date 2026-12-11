@@ -26,7 +26,7 @@
           <span class="volunteer-name"><%= registration.volunteer.full_name %></span>
           <div class="volunteer-subtext">
             <span>Contact: <%= registration.volunteer.phone.presence || registration.volunteer.email %></span>
-            <span>Status: <%= registration.volunteer.current_funnel_stage.humanize %></span>
+            <span>Status: <%= volunteer_status_names.fetch(registration.volunteer.current_funnel_stage) %></span>
           </div>
         </div>
         <div class="volunteer-actions">
