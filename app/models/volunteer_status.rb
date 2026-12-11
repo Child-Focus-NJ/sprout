@@ -8,6 +8,7 @@ class VolunteerStatus < ApplicationRecord
   validates :key, presence: true, uniqueness: true
   validates :name, presence: true, uniqueness: true
   validates :position, presence: true
+  validate :name_free_for_note_category, if: -> { note_category && will_save_change_to_name? }
 
   scope :ordered, -> { order(:position, :id) }
 
@@ -19,6 +20,12 @@ class VolunteerStatus < ApplicationRecord
   end
 
   private
+
+  def name_free_for_note_category
+    return unless NoteCategory.where(name: name).where.not(id: note_category.id).exists?
+
+    errors.add(:name, "is already used by another note category")
+  end
 
   def rename_note_category
     note_category&.update!(name: name)

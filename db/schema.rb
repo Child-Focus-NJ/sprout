@@ -19,13 +19,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.integer "funnel_stage", null: false
+    t.integer "interval_days"
     t.integer "interval_weeks"
     t.string "name", null: false
     t.string "subject"
     t.integer "template_type", default: 0, null: false
     t.integer "trigger_type", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.integer "interval_days"
     t.index ["active"], name: "index_communication_templates_on_active"
     t.index ["funnel_stage", "interval_days"], name: "idx_on_funnel_stage_interval_days_d627b090e1"
     t.index ["funnel_stage", "trigger_type"], name: "index_communication_templates_on_funnel_stage_and_trigger_type"
@@ -36,18 +36,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.bigint "communication_template_id"
     t.integer "communication_type", default: 0, null: false
     t.datetime "created_at", null: false
+    t.string "email_to"
+    t.text "error_message"
     t.string "external_id"
+    t.string "purpose"
     t.datetime "sent_at"
     t.bigint "sent_by_user_id"
+    t.string "sms_consent"
+    t.string "sms_to"
     t.integer "status", default: 0, null: false
     t.string "subject"
     t.datetime "updated_at", null: false
     t.bigint "volunteer_id", null: false
-    t.string "sms_to"
-    t.string "sms_consent"
-    t.text "error_message"
-    t.string "email_to"
-    t.string "purpose"
     t.index ["communication_template_id"], name: "index_communications_on_communication_template_id"
     t.index ["sent_at"], name: "index_communications_on_sent_at"
     t.index ["sent_by_user_id"], name: "index_communications_on_sent_by_user_id"
@@ -56,26 +56,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   end
 
   create_table "data_export_logs", force: :cascade do |t|
-    t.bigint "user_id"
-    t.integer "trigger", default: 0, null: false
-    t.integer "status", default: 0, null: false
-    t.string "filename"
     t.bigint "byte_size"
-    t.text "error_message"
-    t.datetime "started_at"
     t.datetime "completed_at"
     t.datetime "created_at", null: false
+    t.text "error_message"
+    t.string "filename"
+    t.datetime "started_at"
+    t.integer "status", default: 0, null: false
+    t.integer "trigger", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
     t.index ["created_at"], name: "index_data_export_logs_on_created_at"
     t.index ["status"], name: "index_data_export_logs_on_status"
     t.index ["user_id"], name: "index_data_export_logs_on_user_id"
   end
 
   create_table "features", force: :cascade do |t|
-    t.string "key", null: false
     t.boolean "admin_only", default: true, null: false
-    t.text "description"
     t.datetime "created_at", null: false
+    t.text "description"
+    t.string "key", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_features_on_key", unique: true
   end
@@ -112,7 +112,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.string "email"
     t.string "first_name"
     t.string "last_name"
-    t.bigint "vicinage_id"
     t.string "other_info"
     t.string "phone"
     t.bigint "preferred_session_id"
@@ -122,6 +121,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.bigint "referral_source_id"
     t.string "source"
     t.datetime "updated_at", null: false
+    t.bigint "vicinage_id"
     t.bigint "volunteer_id"
     t.index ["preferred_session_id"], name: "index_inquiry_form_submissions_on_preferred_session_id"
     t.index ["processed"], name: "index_inquiry_form_submissions_on_processed"
@@ -132,27 +132,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   end
 
   create_table "note_categories", force: :cascade do |t|
-    t.string "name", null: false
-    t.string "key"
     t.datetime "created_at", null: false
+    t.string "key"
+    t.string "name", null: false
     t.datetime "updated_at", null: false
-    t.bigint "volunteer_status_id"
     t.string "volunteer_status_key"
     t.index ["key"], name: "index_note_categories_on_key", unique: true
     t.index ["name"], name: "index_note_categories_on_name", unique: true
-    t.index ["volunteer_status_id"], name: "index_note_categories_on_volunteer_status_id"
     t.index ["volunteer_status_key"], name: "index_note_categories_on_volunteer_status_key", unique: true
   end
 
   create_table "notes", force: :cascade do |t|
     t.text "content", null: false
     t.datetime "created_at", null: false
+    t.datetime "edited_at"
+    t.bigint "note_category_id", null: false
     t.integer "note_type", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.bigint "volunteer_id", null: false
-    t.bigint "note_category_id", null: false
-    t.datetime "edited_at"
     t.index ["note_category_id"], name: "index_notes_on_note_category_id"
     t.index ["user_id"], name: "index_notes_on_user_id"
     t.index ["volunteer_id"], name: "index_notes_on_volunteer_id"
@@ -203,51 +201,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   end
 
   create_table "sign_in_logs", force: :cascade do |t|
-    t.bigint "user_id", null: false
     t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
     t.string "ip_address"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
     t.index ["created_at"], name: "index_sign_in_logs_on_created_at"
     t.index ["user_id"], name: "index_sign_in_logs_on_user_id"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
-    t.bigint "job_id", null: false
-    t.string "queue_name", null: false
-    t.integer "priority", default: 0, null: false
     t.string "concurrency_key", null: false
-    t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.bigint "job_id", null: false
+    t.integer "priority", default: 0, null: false
+    t.string "queue_name", null: false
     t.index ["concurrency_key", "priority", "job_id"], name: "index_solid_queue_blocked_executions_for_release"
     t.index ["expires_at", "concurrency_key"], name: "index_solid_queue_blocked_executions_for_maintenance"
     t.index ["job_id"], name: "index_solid_queue_blocked_executions_on_job_id", unique: true
   end
 
   create_table "solid_queue_claimed_executions", force: :cascade do |t|
+    t.datetime "created_at", null: false
     t.bigint "job_id", null: false
     t.bigint "process_id"
-    t.datetime "created_at", null: false
     t.index ["job_id"], name: "index_solid_queue_claimed_executions_on_job_id", unique: true
     t.index ["process_id", "job_id"], name: "index_solid_queue_claimed_executions_on_process_id_and_job_id"
   end
 
   create_table "solid_queue_failed_executions", force: :cascade do |t|
-    t.bigint "job_id", null: false
-    t.text "error"
     t.datetime "created_at", null: false
+    t.text "error"
+    t.bigint "job_id", null: false
     t.index ["job_id"], name: "index_solid_queue_failed_executions_on_job_id", unique: true
   end
 
   create_table "solid_queue_jobs", force: :cascade do |t|
-    t.string "queue_name", null: false
-    t.string "class_name", null: false
-    t.text "arguments"
-    t.integer "priority", default: 0, null: false
     t.string "active_job_id"
-    t.datetime "scheduled_at"
-    t.datetime "finished_at"
+    t.text "arguments"
+    t.string "class_name", null: false
     t.string "concurrency_key"
     t.datetime "created_at", null: false
+    t.datetime "finished_at"
+    t.integer "priority", default: 0, null: false
+    t.string "queue_name", null: false
+    t.datetime "scheduled_at"
     t.datetime "updated_at", null: false
     t.index ["active_job_id"], name: "index_solid_queue_jobs_on_active_job_id"
     t.index ["class_name"], name: "index_solid_queue_jobs_on_class_name"
@@ -257,76 +255,76 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   end
 
   create_table "solid_queue_pauses", force: :cascade do |t|
-    t.string "queue_name", null: false
     t.datetime "created_at", null: false
+    t.string "queue_name", null: false
     t.index ["queue_name"], name: "index_solid_queue_pauses_on_queue_name", unique: true
   end
 
   create_table "solid_queue_processes", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "hostname"
     t.string "kind", null: false
     t.datetime "last_heartbeat_at", null: false
-    t.bigint "supervisor_id"
-    t.integer "pid", null: false
-    t.string "hostname"
     t.text "metadata"
-    t.datetime "created_at", null: false
     t.string "name", null: false
+    t.integer "pid", null: false
+    t.bigint "supervisor_id"
     t.index ["last_heartbeat_at"], name: "index_solid_queue_processes_on_last_heartbeat_at"
     t.index ["name", "supervisor_id"], name: "index_solid_queue_processes_on_name_and_supervisor_id", unique: true
     t.index ["supervisor_id"], name: "index_solid_queue_processes_on_supervisor_id"
   end
 
   create_table "solid_queue_ready_executions", force: :cascade do |t|
-    t.bigint "job_id", null: false
-    t.string "queue_name", null: false
-    t.integer "priority", default: 0, null: false
     t.datetime "created_at", null: false
+    t.bigint "job_id", null: false
+    t.integer "priority", default: 0, null: false
+    t.string "queue_name", null: false
     t.index ["job_id"], name: "index_solid_queue_ready_executions_on_job_id", unique: true
     t.index ["priority", "job_id"], name: "index_solid_queue_poll_all"
     t.index ["queue_name", "priority", "job_id"], name: "index_solid_queue_poll_by_queue"
   end
 
   create_table "solid_queue_recurring_executions", force: :cascade do |t|
-    t.bigint "job_id", null: false
-    t.string "task_key", null: false
-    t.datetime "run_at", null: false
     t.datetime "created_at", null: false
+    t.bigint "job_id", null: false
+    t.datetime "run_at", null: false
+    t.string "task_key", null: false
     t.index ["job_id"], name: "index_solid_queue_recurring_executions_on_job_id", unique: true
     t.index ["task_key", "run_at"], name: "index_solid_queue_recurring_executions_on_task_key_and_run_at", unique: true
   end
 
   create_table "solid_queue_recurring_tasks", force: :cascade do |t|
-    t.string "key", null: false
-    t.string "schedule", null: false
-    t.string "command", limit: 2048
-    t.string "class_name"
     t.text "arguments"
-    t.string "queue_name"
-    t.integer "priority", default: 0
-    t.boolean "static", default: true, null: false
-    t.text "description"
+    t.string "class_name"
+    t.string "command", limit: 2048
     t.datetime "created_at", null: false
+    t.text "description"
+    t.string "key", null: false
+    t.integer "priority", default: 0
+    t.string "queue_name"
+    t.string "schedule", null: false
+    t.boolean "static", default: true, null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_solid_queue_recurring_tasks_on_key", unique: true
     t.index ["static"], name: "index_solid_queue_recurring_tasks_on_static"
   end
 
   create_table "solid_queue_scheduled_executions", force: :cascade do |t|
-    t.bigint "job_id", null: false
-    t.string "queue_name", null: false
-    t.integer "priority", default: 0, null: false
-    t.datetime "scheduled_at", null: false
     t.datetime "created_at", null: false
+    t.bigint "job_id", null: false
+    t.integer "priority", default: 0, null: false
+    t.string "queue_name", null: false
+    t.datetime "scheduled_at", null: false
     t.index ["job_id"], name: "index_solid_queue_scheduled_executions_on_job_id", unique: true
     t.index ["scheduled_at", "priority", "job_id"], name: "index_solid_queue_dispatch_all"
   end
 
   create_table "solid_queue_semaphores", force: :cascade do |t|
-    t.string "key", null: false
-    t.integer "value", default: 1, null: false
-    t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.string "key", null: false
     t.datetime "updated_at", null: false
+    t.integer "value", default: 1, null: false
     t.index ["expires_at"], name: "index_solid_queue_semaphores_on_expires_at"
     t.index ["key", "value"], name: "index_solid_queue_semaphores_on_key_and_value"
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
@@ -377,15 +375,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false
-    t.index ["name"], name: "index_vicinages_on_name", unique: true
+    t.index ["name"], name: "index_vicinage_on_name", unique: true
   end
 
   create_table "volunteer_statuses", force: :cascade do |t|
+    t.datetime "created_at", null: false
     t.string "key", null: false
     t.string "name", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
     t.integer "position", null: false
+    t.datetime "updated_at", null: false
     t.index ["key"], name: "index_volunteer_statuses_on_key", unique: true
     t.index ["name"], name: "index_volunteer_statuses_on_name", unique: true
   end
@@ -408,7 +406,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.integer "inactive_reason"
     t.datetime "inquiry_date", null: false
     t.string "last_name", null: false
-    t.bigint "vicinage_id"
     t.string "phone"
     t.integer "preferred_contact_method", default: 0, null: false
     t.datetime "reactivated_at"
@@ -416,6 +413,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
     t.bigint "referral_source_id"
     t.bigint "referred_by_volunteer_id"
     t.datetime "updated_at", null: false
+    t.bigint "vicinage_id"
     t.integer "weeks_at_inactivation"
     t.datetime "stage_started_at", null: false
     t.index ["became_inactive_at"], name: "index_volunteers_on_became_inactive_at"
@@ -439,7 +437,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   add_foreign_key "inquiry_form_submissions", "referral_sources"
   add_foreign_key "inquiry_form_submissions", "vicinages"
   add_foreign_key "inquiry_form_submissions", "volunteers"
-  add_foreign_key "note_categories", "volunteer_statuses"
   add_foreign_key "note_categories", "volunteer_statuses", column: "volunteer_status_key", primary_key: "key"
   add_foreign_key "notes", "note_categories"
   add_foreign_key "notes", "users"
