@@ -62,8 +62,9 @@ module ApplicationDashboardHelper
   end
 
   def stage_chart_data(counts_by_stage)
+    names = VolunteerStatus.names
     counts_by_stage.to_h do |stage, count|
-      [ "#{VolunteersHelper::STATUS_BADGE_LABELS.fetch(stage)} (#{number_with_delimiter(count)})", count ]
+      [ "#{names.fetch(stage)} (#{number_with_delimiter(count)})", count ]
     end
   end
 end

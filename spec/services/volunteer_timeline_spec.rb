@@ -121,12 +121,28 @@ RSpec.describe VolunteerTimeline do
     end
 
     it "marks a reactivation with its own heading" do
-      volunteer.change_status!(:inactive, user: user)
+      volunteer.change_status!(:deactivated, user: user)
       volunteer.reactivate!(user: user)
 
       entries = described_class.entries_for(volunteer.reload, filter: VolunteerTimeline::FILTER_STATUS_CHANGES)
       headings = entries.to_h { |e| [ e[:text], e[:heading] ] }
-      expect(headings).to eq("Inactive → Inquiry" => "Reactivated", "Inquiry → Inactive" => nil)
+      expect(headings).to eq("Deactivated → Inquiry" => "Reactivated", "Inquiry → Deactivated" => nil)
+    end
+
+    it "shows status changes with the statuses' current names" do
+      volunteer.change_status!(:application_eligible, user: user)
+      VolunteerStatus.find_by!(key: "application_eligible").update!(name: "Ready to apply")
+
+      entry = described_class.entries_for(volunteer.reload, filter: VolunteerTimeline::FILTER_STATUS_CHANGES).first
+      expect(entry[:text]).to eq("Inquiry → Ready to apply")
+    end
+
+    it "shows an added status's name whatever its key looks like" do
+      VolunteerStatus.create!(key: "Needs_ID", name: "Waiting on ID", position: 7)
+      volunteer.change_status!("Needs_ID", user: user)
+
+      entry = described_class.entries_for(volunteer.reload, filter: VolunteerTimeline::FILTER_STATUS_CHANGES).first
+      expect(entry[:text]).to eq("Inquiry → Waiting on ID")
     end
 
     it "when filter is status_changes, returns only status changes" do

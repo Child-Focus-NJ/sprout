@@ -10,10 +10,10 @@ RSpec.describe DashboardMetrics do
   describe "volunteer totals" do
     it "counts everyone and splits out inactive volunteers" do
       create_list(:volunteer, 2, current_funnel_stage: :inquiry)
-      create(:volunteer, current_funnel_stage: :inactive)
+      create(:volunteer, current_funnel_stage: :deactivated)
 
       expect(metrics.total_volunteers).to eq(3)
-      expect(metrics.inactive_volunteers).to eq(1)
+      expect(metrics.deactivated_volunteers).to eq(1)
       expect(metrics.active_volunteers).to eq(2)
     end
   end
@@ -24,7 +24,8 @@ RSpec.describe DashboardMetrics do
       create(:volunteer, current_funnel_stage: :applied)
 
       expect(metrics.volunteers_by_stage).to eq(
-        "inquiry" => 2, "application_eligible" => 0, "application_sent" => 0, "applied" => 1, "inactive" => 0
+        "inquiry" => 2, "registered_for_info_session" => 0, "application_eligible" => 0, "application_sent" => 0,
+        "applied" => 1, "deactivated" => 0
       )
     end
   end
@@ -115,9 +116,9 @@ RSpec.describe DashboardMetrics do
     end
 
     it "keeps the furthest step of volunteers who later went inactive" do
-      create(:volunteer, inquiry_date: this_year, current_funnel_stage: :inactive,
+      create(:volunteer, inquiry_date: this_year, current_funnel_stage: :deactivated,
                          application_sent_at: this_year, application_submitted_at: this_year)
-      create(:volunteer, inquiry_date: this_year, current_funnel_stage: :inactive)
+      create(:volunteer, inquiry_date: this_year, current_funnel_stage: :deactivated)
 
       expect(counts).to eq(inquired: 2, attended: 1, application_sent: 1, applied: 1)
     end

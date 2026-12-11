@@ -39,6 +39,18 @@ class InformationSessionsController < ApplicationController
     @sessions_total_count = total
   end
 
+  def show
+    @information_session = InformationSession.find(params[:id])
+    registrations = @information_session.session_registrations
+    # Upcoming show pages list current registrants only; past show pages keep the full
+    # session roster so outcomes (attended, no-show, cancelled, rescheduled) remain visible.
+    registrations = registrations.registered if @information_session.upcoming?
+    @registrations = registrations
+      .includes(:volunteer)
+      .joins(:volunteer)
+      .order(Arel.sql("volunteers.last_name ASC, volunteers.first_name ASC"))
+  end
+
   def new
     @information_session = InformationSession.new
   end
@@ -121,13 +133,16 @@ class InformationSessionsController < ApplicationController
     volunteer = Volunteer.find(params[:volunteer_id])
     registration = SessionRegistration.find_by!(information_session: session, volunteer: volunteer)
     registration.destroy
+    volunteer.return_to_inquiry_if_dropped_off!(user: current_user)
 
     redirect_to edit_information_session_path(session, **list_filter_params_compact), notice: "#{volunteer.full_name} removed!"
   end
 
   def destroy
     @information_session = InformationSession.find(params[:id])
+    registered = @information_session.volunteers.merge(SessionRegistration.registered).to_a
     @information_session.destroy
+    registered.each { |volunteer| volunteer.return_to_inquiry_if_dropped_off!(user: current_user) }
     redirect_to information_sessions_path(**list_filter_params_compact), notice: "Information session was successfully deleted."
   end
 

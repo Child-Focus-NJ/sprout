@@ -42,23 +42,24 @@ Feature: Status Management
 
   Scenario: Deactivated volunteer is reactivated when they inquire again
     Given I am on the volunteer "Jane Doe" profile page
-    And the volunteer has status "Inactive"
+    And the volunteer has status "Deactivated"
     And I am on the inquiry form page
     When I submit a valid inquiry for "jane-doe@childfocusnj.org"
     Then I should see a submission confirmation
     Given I am on the volunteer "Jane Doe" profile page
     Then the volunteer should have status "Inquiry"
     And I should see "Reactivated"
-    And I should see "Inactive → Inquiry"
+    And I should see "Deactivated → Inquiry"
 
   Scenario: Status options include required funnel stages
     Given I am on the volunteer "Jane Doe" profile page
     When I open the status change dropdown
     Then I should see status option "Inquiry"
+    And I should see status option "Registered for info session"
     And I should see status option "Application eligible"
     And I should see status option "Application sent"
     And I should see status option "Applied"
-    And I should see status option "Inactive"
+    And I should see status option "Deactivated"
 
   Scenario: Volunteer profile fields are editable
     Given I am on the volunteer "Jane Doe" profile page
@@ -72,13 +73,13 @@ Feature: Status Management
     And I should see volunteer email "janet.smith@childfocusnj.org"
     And I should see volunteer phone number "973-555-0147"
 
-  Scenario: Inactive volunteer retains application sent date
+  Scenario: Deactivated volunteer retains application sent date
     Given I am on the volunteer "Jane Doe" profile page
     And the volunteer has status "Application sent"
     And the volunteer was sent an application on "2026-02-21"
-    When I change the status to "Inactive"
+    When I change the status to "Deactivated"
     And I press "Update status"
-    Then the volunteer should have status "Inactive"
+    Then the volunteer should have status "Deactivated"
     And I should still see application sent date "2026-02-21"
 
   Scenario: System prevents duplicate application sends

@@ -1,8 +1,11 @@
 source "https://rubygems.org"
 
+ruby "4.0.10"
+
 # ---------------------------------------------------------------------------
 # Framework
 # ---------------------------------------------------------------------------
+
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.2", ">= 8.1.4.1"
 
@@ -47,9 +50,8 @@ gem "dotenv-rails"                          # Load .env files
 # ---------------------------------------------------------------------------
 gem "httparty"                              # HTTP client for API Gateway calls and external APIs
 
-# AWS SDK (SQS for async Lambda triggers, S3 for report storage)
-gem "aws-sdk-s3", "~> 1.239"
-gem "aws-sdk-sqs", "~> 1.126"
+# AWS SDK (S3 for report storage)
+gem "aws-sdk-s3", "~> 1.247"
 
 gem "caxlsx"                                # Excel generation for data exports (admin full-data export, reporting)
 gem "prawn"                                 # PDF generation for report exports
@@ -70,7 +72,7 @@ group :development, :test do
   gem "factory_bot_rails"
 
   # Code quality & security
-  gem "brakeman", "~> 8.1.0", require: false  # Static security analysis
+  gem "brakeman", ">= 8.1", require: false  # Static security analysis
   gem "bundler-audit", require: false         # Audits gems for known vulnerabilities (config/bundler-audit.yml)
   gem "rubocop-rails-omakase", require: false # Omakase Ruby styling
 end

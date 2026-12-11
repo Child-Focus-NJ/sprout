@@ -1,5 +1,5 @@
 class VolunteersController < ApplicationController
-  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :email, :send_email ]
+  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :email, :email_template, :send_email ]
 
   def index
     @filters = list_filter_params
@@ -112,20 +112,32 @@ class VolunteersController < ApplicationController
     end
   end
 
+  # "Open full email page" in the popup brings its draft along
   def email
-    @subject = ""
-    @message = ""
+    @subject = params[:subject].to_s
+    @message = params[:message].to_s
+    @template_id = params[:template_id].to_s
+  end
+
+  # The chosen template's subject and message with this volunteer's details filled in, for staff to edit
+  def email_template
+    template = Email::MailchimpOutbound.template!(params[:template_id])
+    render json: template.render_for(@volunteer)
+  rescue Email::MailchimpOutbound::InvalidTemplateError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def send_email
     communication = Email::MailchimpOutbound.deliver!(
-      volunteer: @volunteer, subject: params[:subject], body: params[:message], sent_by_user: current_user
+      volunteer: @volunteer, subject: params[:subject], body: params[:message], sent_by_user: current_user,
+      template_id: params[:template_id].presence
     )
     notice = communication.queued? ? "Email queued by Mailchimp" : "Email sent to Mailchimp"
-    redirect_to volunteer_path(@volunteer), notice: notice
+    redirect_to return_path_for(@volunteer), notice: notice
   rescue Email::MailchimpOutbound::Error => e
     @subject = params[:subject].to_s
     @message = params[:message].to_s
+    @template_id = params[:template_id].to_s
     flash.now[:alert] = e.message
     render :email, status: :unprocessable_entity
   end
@@ -215,7 +227,7 @@ class VolunteersController < ApplicationController
     redirect_to list_path, (result.queued.zero? ? :alert : :notice) => bulk_email_summary(template, result)
   end
 
-  # Emails the application to selected volunteers who are still at inquiry or eligible and haven't
+  # Emails the application to selected volunteers who are still at inquiry, registered or eligible and haven't
   # had one yet. Anyone else is skipped. A volunteer is marked sent only after Mailchimp accepts.
   def bulk_send_application
     volunteers = selected_volunteers
@@ -223,7 +235,8 @@ class VolunteersController < ApplicationController
     return redirect_to(list_path, alert: "Select at least one volunteer") if volunteers.empty?
 
     ready, skipped = volunteers.partition do |volunteer|
-      volunteer.application_sent_at.nil? && (volunteer.inquiry? || volunteer.application_eligible?)
+      volunteer.application_sent_at.nil? &&
+        (volunteer.inquiry? || volunteer.registered_for_info_session? || volunteer.application_eligible?)
     end
 
     sent = queued = uncertain = failed = 0
@@ -240,7 +253,7 @@ class VolunteersController < ApplicationController
     summary = [ sent.zero? ? "No applications sent." : "Application sent to #{helpers.pluralize(sent, 'volunteer')}." ]
     summary << "Application email queued by Mailchimp for #{helpers.pluralize(queued, 'volunteer')}." if queued.positive?
     summary << "#{helpers.pluralize(uncertain, 'application email')} could not be confirmed. Check Mailchimp activity before resending." if uncertain.positive?
-    summary << "Skipped #{skipped.size} who already had one, applied, or are inactive." if skipped.any?
+    summary << "Skipped #{skipped.size} who already had one or whose status doesn't get one." if skipped.any?
     summary << "#{failed} couldn't be sent." if failed.positive?
     redirect_to list_path, (sent.zero? && queued.zero? ? :alert : :notice) => summary.join(" ")
   end
@@ -248,6 +261,8 @@ class VolunteersController < ApplicationController
   def update_status
     @volunteer.change_status!(params[:status], user: current_user)
     redirect_to volunteer_path(@volunteer)
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to volunteer_path(@volunteer), alert: e.record.errors.full_messages.to_sentence
   end
 
   def send_application
@@ -338,7 +353,7 @@ class VolunteersController < ApplicationController
 
     {
       q: params[:q].to_s.strip.presence,
-      status: params[:status].presence_in(Volunteer.current_funnel_stages.keys),
+      status: params[:status].presence_in(VolunteerStatus.pluck(:key)),
       vicinage_id: vicinage_id,
       referral_source_id: referral_source_id,
       status_from: filter_date(params[:status_from]),

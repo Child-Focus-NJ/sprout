@@ -97,6 +97,14 @@ RSpec.describe "SystemManagement", type: :request do
   end
 
   describe "POST /system_management/export_data" do
+    it "offers every volunteer status in the export's Status filter, named as in the volunteer statuses table" do
+      get system_management_path
+
+      options = response.parsed_body.css("select[name='Status'] option").map { |option| [ option.text, option["value"] ] }
+      expect(options).to eq([ [ "All Statuses", "" ], [ "Attended an Information Session", "Attended an Information Session" ],
+                              *VolunteerStatus.names.map { |key, name| [ name, key ] } ])
+    end
+
     it "exports volunteer data to Excel filtered by status and date range" do
       volunteer
 
@@ -113,8 +121,8 @@ RSpec.describe "SystemManagement", type: :request do
       expect(Rails.root.join("tmp", "test_downloads", "Attendees2024.xlsx")).to exist
     end
 
-    it "includes the volunteer's data in the Excel file" do
-      volunteer.update!(first_session_attended_at: Date.new(2024, 6, 1))
+    it "includes the volunteer's data in the Excel file, with their current status even after attending a session" do
+      volunteer.update!(first_session_attended_at: Date.new(2024, 6, 1), current_funnel_stage: :applied)
       session = create(:information_session, scheduled_at: 1.week.from_now)
       create(:session_registration, volunteer: volunteer, information_session: session)
 
@@ -134,7 +142,93 @@ RSpec.describe "SystemManagement", type: :request do
       sheet_data = workbook.sheet(0).to_a.flatten
       expect(sheet_data).to include("Samantha Ray")
       expect(sheet_data).to include("sammy123@childfocusnj.org")
-      expect(sheet_data).to include("Attended an Information Session")
+      expect(sheet_data).to include("Applied")
+      expect(sheet_data).not_to include("Attended an Information Session")
+    end
+
+    it "exports volunteers registered for an info session by when they reached that status" do
+      volunteer.update!(current_funnel_stage: :registered_for_info_session, inquiry_date: Date.new(2023, 1, 1),
+                        stage_started_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Old", last_name: "Signup", current_funnel_stage: :registered_for_info_session,
+                         inquiry_date: Date.new(2025, 6, 1), stage_started_at: Date.new(2023, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Registered2025",
+        "export format" => "Excel",
+        "Status" => "registered_for_info_session",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Registered2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray", "Registered for info session")
+      expect(sheet_data).not_to include("Old Signup")
+    end
+
+    it "exports application eligible volunteers by when they reached that status" do
+      volunteer.update!(current_funnel_stage: :application_eligible, inquiry_date: Date.new(2023, 1, 1),
+                        stage_started_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Old", last_name: "Attendee", current_funnel_stage: :application_eligible,
+                         inquiry_date: Date.new(2025, 6, 1), stage_started_at: Date.new(2023, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Eligible2025",
+        "export format" => "Excel",
+        "Status" => "application_eligible",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Eligible2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray")
+      expect(sheet_data).not_to include("Old Attendee")
+    end
+
+    it "exports volunteers at a status added to the volunteer statuses table by when they reached it" do
+      VolunteerStatus.create!(key: "on_hold", name: "Paused", position: 7)
+      volunteer.update!(current_funnel_stage: :on_hold, inquiry_date: Date.new(2023, 1, 1), stage_started_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Still", last_name: "Inquiring", inquiry_date: Date.new(2025, 6, 1), stage_started_at: Date.new(2025, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Paused2025",
+        "export format" => "Excel",
+        "Status" => "on_hold",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Paused2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray", "Paused")
+      expect(sheet_data).not_to include("Still Inquiring")
+    end
+
+    it "asks for a listed status instead of exporting everyone when the status is unknown" do
+      post export_data_system_management_path, params: { "Title" => "Unknown", "export format" => "Excel", "Status" => "bogus" }
+
+      expect(response).to redirect_to(system_management_path)
+      expect(flash[:alert]).to eq("Choose a status from the list")
+    end
+
+    it "exports deactivated volunteers by when they became inactive" do
+      volunteer.update!(current_funnel_stage: :deactivated, became_inactive_at: Date.new(2025, 6, 1))
+      create(:volunteer, first_name: "Early", last_name: "Exit", current_funnel_stage: :deactivated,
+                         became_inactive_at: Date.new(2023, 6, 1))
+
+      post export_data_system_management_path, params: {
+        "Title" => "Deactivated2025",
+        "export format" => "Excel",
+        "Status" => "deactivated",
+        "Start Date" => "2025-01-01",
+        "End Date" => "2025-12-31",
+        commit: "Export Data"
+      }
+
+      sheet_data = Roo::Spreadsheet.open(Rails.root.join("tmp", "test_downloads", "Deactivated2025.xlsx").to_s).sheet(0).to_a.flatten
+      expect(sheet_data).to include("Samantha Ray", "Deactivated")
+      expect(sheet_data).not_to include("Early Exit")
     end
 
     it "redirects with an alert when Start Date is after End Date" do

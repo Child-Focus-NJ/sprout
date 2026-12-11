@@ -34,16 +34,16 @@ Given('Samantha Ray has status {string}') do |status_label|
   when 'Attended an Information Session'
     volunteer.update_columns(
       first_session_attended_at: volunteer.first_session_attended_at || Time.current,
-      current_funnel_stage: Volunteer.current_funnel_stages[:application_eligible]
+      current_funnel_stage: 'application_eligible'
     )
   when 'Inquiry'
-    volunteer.update_columns(current_funnel_stage: Volunteer.current_funnel_stages[:inquiry])
+    volunteer.update_columns(current_funnel_stage: 'inquiry')
   when 'Application Sent'
-    volunteer.update_columns(current_funnel_stage: Volunteer.current_funnel_stages[:application_sent])
+    volunteer.update_columns(current_funnel_stage: 'application_sent')
   when 'Applied'
-    volunteer.update_columns(current_funnel_stage: Volunteer.current_funnel_stages[:applied])
-  when 'Inactive'
-    volunteer.update_columns(current_funnel_stage: Volunteer.current_funnel_stages[:inactive])
+    volunteer.update_columns(current_funnel_stage: 'applied')
+  when 'Deactivated'
+    volunteer.update_columns(current_funnel_stage: 'deactivated')
   else
     raise "Unknown status label: #{status_label}"
   end

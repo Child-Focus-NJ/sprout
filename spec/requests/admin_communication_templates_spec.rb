@@ -26,6 +26,18 @@ RSpec.describe "Admin communication templates", type: :request do
       expect(response.body).to include("Edit Message Template")
       expect(response.body).to include("Welcome")
     end
+
+    it "names funnel stages as the volunteer statuses table does, on the form and the list" do
+      VolunteerStatus.find_by!(key: "application_eligible").update!(name: "Ready to apply")
+      template = CommunicationTemplate.create!(name: "Nudge", subject: "Hi", body: "Hi", funnel_stage: :application_eligible)
+
+      get edit_admin_communication_template_path(template)
+      expect(response.parsed_body.css("#communication_template_funnel_stage option").map(&:text))
+        .to eq([ "Inquiry", "Ready to apply", "Application sent" ])
+
+      get admin_communication_templates_path
+      expect(response.body).to include("Ready to apply")
+    end
   end
 
   describe "PATCH /admin/communication_templates/:id" do
