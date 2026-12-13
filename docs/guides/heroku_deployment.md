@@ -40,3 +40,38 @@ Until this setting is configured, no maximum lookback policy is imposed.
 Information session sign-ups count existing registration records
 by scheduled session date. Applications are counted by submission date.
 Both include the entire final day of the requested date range.
+
+## SMS and email delivery
+
+SMS and email sending are enabled by default in the Rails production
+environment. Development and test environments remain disabled by default.
+
+Explicit environment variables override these defaults:
+
+- `SPROUT_SMS_MAILCHIMP_ENABLED`
+- `SPROUT_EMAIL_MAILCHIMP_ENABLED`
+
+Heroku QA deployments also use the Rails production environment.
+Disable both integrations in QA unless live messaging has been approved
+and the environment contains only appropriate testing contacts.
+
+```bash
+heroku config:set SPROUT_SMS_MAILCHIMP_ENABLED=false SPROUT_EMAIL_MAILCHIMP_ENABLED=false -a <appname>
+```
+
+Live delivery requires valid Mailchimp Transactional credentials,
+an approved SMS sender, and an authenticated email sending domain.
+
+
+### Template emails and follow-up reminders
+
+Bulk template emails and automated follow-up reminders use the Mailchimp
+Transactional API and the same encrypted Mandrill credentials as individual
+emails. A separate SMTP API key is not required for these delivery paths.
+
+Setting `SPROUT_EMAIL_MAILCHIMP_ENABLED=false` pauses follow-up reminder
+scheduling and prevents already queued reminder jobs from sending emails.
+Pending reminders can resume when email sending is enabled again.
+
+Provider-accepted reminders are no longer eligible for another send.
+The associated Communication remains queued until Mailchimp confirms sending.

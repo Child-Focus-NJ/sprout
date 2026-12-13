@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Email
-  # Sends a communication template to volunteers through TemplateMailer, recorded as a
+  # Sends a communication template through Mailchimp Transactional, recorded as a
   # Communication so it shows on their timeline.
   class TemplateDelivery
     BATCH_SIZE = 500
@@ -34,21 +34,13 @@ module Email
       Result.new(queued:, not_queued:)
     end
 
-    # Marks the communication failed if the mailer raises, and sent once it accepts. A block runs
-    # in the same transaction as marking it sent.
-    def self.deliver!(communication)
-      begin
-        TemplateMailer.follow_up(communication).deliver_now
-      rescue StandardError => e
-        communication.update!(status: :failed, error_message: e.message.to_s.truncate(255))
-        raise
-      end
+    # Reuse Mailchimp delivery and its queued, failed and uncertain states.
+    def self.deliver!(communication, &block)
+      communication.email_to = communication.email_to.presence || communication.volunteer.email
+      communication.subject = communication.subject.presence || "A note from Child Focus NJ"
+      communication.body = communication.body.to_s
 
-      ActiveRecord::Base.transaction do
-        communication.update!(status: :sent, sent_at: Time.current)
-        yield if block_given?
-      end
-      communication
+      MailchimpOutbound.send_message!(communication, &block)
     end
 
     def self.attributes_for(volunteer, template, sent_by_user)

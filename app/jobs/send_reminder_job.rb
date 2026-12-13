@@ -2,6 +2,7 @@ class SendReminderJob < ApplicationJob
   queue_as :default
 
   def perform(scheduled_reminder)
+    return unless Email.sending_enabled?
     return unless scheduled_reminder.pending?
 
     communication = Email::TemplateDelivery.record!(
