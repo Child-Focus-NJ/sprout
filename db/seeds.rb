@@ -86,6 +86,8 @@ end
 }.each do |key, name|
   NoteCategory.find_or_create_by!(key: key) { |category| category.name = name }
 end
+# Deactivated notes set the Deactivated status. Also linked by db/migrate (LinkDeactivatedNoteCategoryToStatus).
+NoteCategory.find_by!(key: "deactivated").update!(volunteer_status_key: "deactivated")
 NoteCategory.find_or_create_by!(name: "Availability")
 
 # ── Volunteer Tags ─────────────────────────────────────────────────────────────

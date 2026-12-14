@@ -139,9 +139,8 @@ class Volunteer < ApplicationRecord
         return_to_inquiry_if_dropped_off!(user: user)
       when "rescheduled"
         reschedule_registration!(registration, new_information_session, user: user)
-      when NoteCategory::DEACTIVATED_KEY
-        change_status!(:deactivated, user: user)
       end
+      change_status!(note_category.volunteer_status_key, user: user) if note_category.sets_status?
 
       note
     end

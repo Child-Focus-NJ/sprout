@@ -10,6 +10,20 @@ RSpec.describe VolunteerStatus, type: :model do
     expect(described_class.new(key: "on_hold", name: "On hold", position: 7)).to be_valid
   end
 
+  describe "a status linked to a note category" do
+    let(:deactivated) { described_class.find_by!(key: "deactivated") }
+    let!(:category) { NoteCategory.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated") }
+
+    it "won't take another note category's name" do
+      NoteCategory.create!(name: "Availability")
+
+      expect(deactivated.update(name: "Availability")).to be false
+      expect(deactivated.errors.full_messages).to include("Name is already used by another note category")
+      expect(deactivated.reload.name).to eq("Deactivated")
+      expect(category.reload.name).to eq("Deactivated")
+    end
+  end
+
   describe ".names" do
     it "lists every status's name in funnel order, whatever order the rows were added in" do
       described_class.find_by!(key: "inquiry").destroy!

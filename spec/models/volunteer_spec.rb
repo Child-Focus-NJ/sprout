@@ -536,7 +536,9 @@ RSpec.describe Volunteer, type: :model do
     end
 
     it "deactivates the volunteer for a Deactivated note" do
-      volunteer.add_note_with_outcome!(content: "No longer interested", user: admin, note_category: category("deactivated"))
+      deactivated = NoteCategory.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated")
+
+      volunteer.add_note_with_outcome!(content: "No longer interested", user: admin, note_category: deactivated)
 
       expect(volunteer.reload).to be_deactivated
       expect(volunteer.status_changes.last).to have_attributes(to_funnel_stage: "Deactivated", user_id: admin.id)

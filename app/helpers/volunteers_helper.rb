@@ -106,9 +106,15 @@ module VolunteersHelper
         email_compose_url: email_volunteer_path(volunteer),
         email: volunteer.email,
         phone: volunteer.phone,
-        has_phone: !no_phone
+        has_phone: !no_phone,
+        note_sessions: note_session_options(volunteer)
       }
     )
+  end
+
+  # The volunteer's info sessions, newest first, for the popup's Session picker on session outcome notes
+  def note_session_options(volunteer)
+    volunteer.information_sessions.sort_by(&:scheduled_at).reverse.map { |session| [ session.label, session.id ] }
   end
 
   # Bulk toolbar button that opens the same note/SMS popup for every selected volunteer on the list
