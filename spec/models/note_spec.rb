@@ -43,13 +43,14 @@ RSpec.describe Note, type: :model do
     end
 
     it "protects notes that update volunteer or session records" do
-      keys = NoteCategory::SESSION_OUTCOME_KEYS + [ NoteCategory::DEACTIVATED_KEY ]
-
-      keys.each do |key|
-        category = NoteCategory.find_or_create_by!(key: key) do |record|
+      categories = NoteCategory::SESSION_OUTCOME_KEYS.map do |key|
+        NoteCategory.find_or_create_by!(key: key) do |record|
           record.name = key.humanize
         end
+      end
+      categories << NoteCategory.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated")
 
+      categories.each do |category|
         note = volunteer.add_staff_note!(content: "Recorded outcome", user: user, note_category: category)
 
         expect(note.deletable_by?(user)).to be false
