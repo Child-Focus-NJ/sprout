@@ -1,15 +1,12 @@
 module PossibleDuplicatesHelper
   MergeChoice = Data.define(:key, :label, :options, :selected_id, :note)
 
-  # Lowest to highest, so the status choice starts on whichever record is further along
-  MERGE_STAGE_ORDER = %w[deactivated inquiry registered_for_info_session application_eligible application_sent applied].freeze
-
   CONTACT_METHOD_LABELS = { "email" => "Email", "sms" => "SMS", "both" => "Email and SMS" }.freeze
 
   # Choices for the Merge popup. Email, phone and preferred contact default to the newer record.
   def merge_choices(pair)
     older, newer = pair.volunteer, pair.other_volunteer
-    further_along = MERGE_STAGE_ORDER.index(newer.current_funnel_stage) > MERGE_STAGE_ORDER.index(older.current_funnel_stage) ? newer : older
+    further_along = merge_stage_rank(newer) > merge_stage_rank(older) ? newer : older
 
     [
       merge_choice(VolunteerMerge::KEEP_PROFILE, "Keep profile", older, newer, default: older) do |volunteer|
@@ -43,9 +40,16 @@ module PossibleDuplicatesHelper
     "Same on both" if options.one?
   end
 
+  # Funnel order from the volunteer_statuses table, with deactivated lowest,
+  # so the status choice starts on whichever record is further along
+  def merge_stage_rank(volunteer)
+    stage = volunteer.current_funnel_stage
+    stage == "deactivated" ? -1 : volunteer_status_names.keys.index(stage).to_i
+  end
+
   def merge_status_label(volunteer)
     stage = volunteer.current_funnel_stage
-    label = VolunteersHelper::STATUS_BADGE_LABELS.fetch(stage) { stage.humanize }
+    label = volunteer_status_names.fetch(stage) { stage.humanize }
     return label unless volunteer.deactivated? && volunteer.inactive_reason.present?
 
     "#{label} (#{volunteer.inactive_reason.humanize(capitalize: false)})"

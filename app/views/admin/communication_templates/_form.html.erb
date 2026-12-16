@@ -36,7 +36,7 @@
       <div class="space-y-1">
         <%= f.label :funnel_stage, "Funnel stage", class: "font-semibold text-gray-800" %>
         <%= f.select :funnel_stage,
-                     CommunicationTemplate.funnel_stages.keys.map { |stage| [stage.humanize, stage] },
+                     CommunicationTemplate.funnel_stages.keys.map { |stage| [volunteer_status_names.fetch(stage), stage] },
                      {},
                      class: "input-large w-full max-w-none" %>
       </div>

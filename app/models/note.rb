@@ -21,6 +21,10 @@ class Note < ApplicationRecord
     general? && editor.present? && user_id == editor.id
   end
 
+  def deletable_by?(user)
+    editable_by?(user) && !note_category.updates_records?
+  end
+
   private
 
   def assign_default_category

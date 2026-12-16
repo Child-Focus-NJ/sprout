@@ -22,12 +22,38 @@ RSpec.describe NoteCategory, type: :model do
   end
 
   describe "#updates_records?" do
-    it "is true only for session outcomes and Deactivated" do
-      updating = %w[attended_info_session no_show rescheduled cancelled deactivated]
+    it "is true only for session outcomes and categories that set a volunteer status" do
+      updating = %w[attended_info_session no_show rescheduled cancelled]
       updating.each { |key| expect(described_class.new(key: key).updates_records?).to be(true), key }
+      expect(described_class.new(key: "deactivated", volunteer_status_key: "deactivated").updates_records?).to be true
 
       expect(described_class.new(key: "note").updates_records?).to be false
       expect(described_class.new(key: nil).updates_records?).to be false
+    end
+  end
+
+  describe "a category linked to a volunteer status" do
+    let!(:deactivated) do
+      described_class.create!(key: "deactivated", name: "Deactivated", volunteer_status_key: "deactivated")
+    end
+    let(:status) { VolunteerStatus.find_by!(key: "deactivated") }
+
+    it "renames the status when it's renamed" do
+      deactivated.update!(name: "Closed")
+
+      expect(status.name).to eq("Closed")
+    end
+
+    it "is renamed when the status is renamed" do
+      status.update!(name: "Closed")
+
+      expect(deactivated.reload.name).to eq("Closed")
+    end
+
+    it "won't take another status's name" do
+      expect(deactivated.update(name: "Inquiry")).to be false
+      expect(deactivated.errors.full_messages).to include("Name is already used by another volunteer status")
+      expect(status.reload.name).to eq("Deactivated")
     end
   end
 

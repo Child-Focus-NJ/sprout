@@ -247,6 +247,30 @@ RSpec.describe "Information Sessions", type: :request do
       delete information_session_path(information_session)
       expect(flash[:notice]).to eq("Information session was successfully deleted.")
     end
+
+    it "moves volunteers registered for the deleted session back to inquiry" do
+      volunteer = create(:volunteer)
+      SessionRegistration.create!(volunteer: volunteer, information_session: information_session, status: :registered)
+      expect(volunteer.reload).to be_registered_for_info_session
+
+      delete information_session_path(information_session)
+
+      expect(volunteer.reload).to be_inquiry
+      expect(volunteer.status_changes.last).to have_attributes(
+        from_funnel_stage: "Registered for info session", to_funnel_stage: "Inquiry", user_id: user.id
+      )
+    end
+
+    it "keeps volunteers registered when they have another upcoming session" do
+      volunteer = create(:volunteer)
+      other = create(:information_session, scheduled_at: 2.weeks.from_now)
+      SessionRegistration.create!(volunteer: volunteer, information_session: information_session, status: :registered)
+      SessionRegistration.create!(volunteer: volunteer, information_session: other, status: :registered)
+
+      delete information_session_path(information_session)
+
+      expect(volunteer.reload).to be_registered_for_info_session
+    end
   end
 
   describe "DELETE /information_sessions/:id/remove_attendee/:volunteer_id" do
@@ -269,6 +293,26 @@ RSpec.describe "Information Sessions", type: :request do
     it "sets a flash notice with the volunteer's name" do
       delete remove_attendee_information_session_path(information_session, volunteer)
       expect(flash[:notice]).to include(volunteer.full_name)
+    end
+
+    it "moves a registered volunteer back to inquiry when they have no other upcoming session" do
+      expect(volunteer.reload).to be_registered_for_info_session
+
+      delete remove_attendee_information_session_path(information_session, volunteer)
+
+      expect(volunteer.reload).to be_inquiry
+      expect(volunteer.status_changes.last).to have_attributes(
+        from_funnel_stage: "Registered for info session", to_funnel_stage: "Inquiry", user_id: user.id
+      )
+    end
+
+    it "keeps a volunteer registered when they still have another upcoming session" do
+      other = create(:information_session, scheduled_at: 2.weeks.from_now)
+      SessionRegistration.create!(volunteer: volunteer, information_session: other, status: :registered)
+
+      delete remove_attendee_information_session_path(information_session, volunteer)
+
+      expect(volunteer.reload).to be_registered_for_info_session
     end
   end
 

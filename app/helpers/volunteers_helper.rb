@@ -1,18 +1,12 @@
 module VolunteersHelper
-  STATUS_BADGE_LABELS = {
-    "inquiry" => "Inquiry",
-    "registered_for_info_session" => "Registered for info session",
-    "application_eligible" => "Application eligible",
-    "application_sent" => "Application sent",
-    "applied" => "Applied",
-    "deactivated" => "Deactivated"
-  }.freeze
+  # Status names by key from the volunteer_statuses table, read once per page.
+  def volunteer_status_names
+    @volunteer_status_names ||= VolunteerStatus.names
+  end
 
-  # [label, value] pairs for status dropdowns, worded the same as the badges.
+  # [label, value] pairs for the status tabs and dropdowns, worded the same as the badges.
   def volunteer_status_options
-    Volunteer.current_funnel_stages.keys.map do |stage|
-      [ STATUS_BADGE_LABELS.fetch(stage) { stage.humanize }, stage ]
-    end
+    volunteer_status_names.map { |stage, name| [ name, stage ] }
   end
 
   # Color modifier for a stage, e.g. "status-badge--application-sent".
@@ -112,9 +106,15 @@ module VolunteersHelper
         email_compose_url: email_volunteer_path(volunteer),
         email: volunteer.email,
         phone: volunteer.phone,
-        has_phone: !no_phone
+        has_phone: !no_phone,
+        note_sessions: note_session_options(volunteer)
       }
     )
+  end
+
+  # The volunteer's info sessions, newest first, for the popup's Session picker on session outcome notes
+  def note_session_options(volunteer)
+    volunteer.information_sessions.sort_by(&:scheduled_at).reverse.map { |session| [ session.label, session.id ] }
   end
 
   # Bulk toolbar button that opens the same note/SMS popup for every selected volunteer on the list
@@ -136,7 +136,7 @@ module VolunteersHelper
 
   def volunteer_status_badge(volunteer)
     stage = volunteer.current_funnel_stage.to_s
-    label = STATUS_BADGE_LABELS.fetch(stage) { stage.humanize }
+    label = volunteer_status_names.fetch(stage)
 
     tag.span(
       label,

@@ -70,3 +70,17 @@ Feature: Notes and Communication Tracking
     Then I should be on the volunteers list page
     And I should see "Note saved for Harry Kane"
     And "Harry Kane" should have the note "Asked about weekend sessions"
+
+  Scenario: Delete a manual note after confirming
+    Given I am on the volunteer "William P" profile page
+    When I click "Add Note"
+    And I enter "Duplicate note to remove"
+    And I press "Save Note"
+    Then I should see the note "Duplicate note to remove"
+    When I request deletion of the note "Duplicate note to remove"
+    Then I should see the note deletion confirmation
+    When I cancel the note deletion
+    Then I should see the note "Duplicate note to remove"
+    When I request deletion of the note "Duplicate note to remove"
+    And I confirm the note deletion
+    Then the note "Duplicate note to remove" should be gone after refreshing

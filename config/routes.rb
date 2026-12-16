@@ -50,6 +50,7 @@ Rails.application.routes.draw do
       post :send_email
       post :add_note
       patch "notes/:note_id", to: "volunteers#update_note", as: "update_note"
+      delete "notes/:note_id", to: "volunteers#destroy_note", as: "delete_note"
     end
   end
   resource :inquiry_form, controller: "inquiry_form"

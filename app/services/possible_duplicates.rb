@@ -74,7 +74,7 @@ class PossibleDuplicates
   def self.query(sql, **binds)
     ActiveRecord::Base.sanitize_sql_array([
       "#{UNRESOLVED_MATCHES} #{sql.squish}",
-      { deactivated: Volunteer.current_funnel_stages.fetch("deactivated"),
+      { deactivated: "deactivated",
         duplicate: Volunteer.inactive_reasons.fetch("duplicate"),
         min_phone_digits: MIN_PHONE_DIGITS, **binds }
     ])

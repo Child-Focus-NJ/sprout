@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -148,8 +148,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.string "key"
     t.string "name", null: false
     t.datetime "updated_at", null: false
+    t.string "volunteer_status_key"
     t.index ["key"], name: "index_note_categories_on_key", unique: true
     t.index ["name"], name: "index_note_categories_on_name", unique: true
+    t.index ["volunteer_status_key"], name: "index_note_categories_on_volunteer_status_key", unique: true
   end
 
   create_table "notes", force: :cascade do |t|
@@ -388,6 +390,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["name"], name: "index_vicinage_on_name", unique: true
   end
 
+  create_table "volunteer_statuses", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "key", null: false
+    t.string "name", null: false
+    t.integer "position", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_volunteer_statuses_on_key", unique: true
+    t.index ["name"], name: "index_volunteer_statuses_on_name", unique: true
+  end
+
   create_table "volunteer_tags", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "title"
@@ -399,7 +411,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.datetime "application_submitted_at"
     t.datetime "became_inactive_at"
     t.datetime "created_at", null: false
-    t.integer "current_funnel_stage", default: 0, null: false
+    t.string "current_funnel_stage", default: "inquiry", null: false
     t.string "email", null: false
     t.string "first_name", null: false
     t.datetime "first_session_attended_at"
@@ -440,6 +452,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   add_foreign_key "inquiry_form_submissions", "referral_sources"
   add_foreign_key "inquiry_form_submissions", "vicinages"
   add_foreign_key "inquiry_form_submissions", "volunteers"
+  add_foreign_key "note_categories", "volunteer_statuses", column: "volunteer_status_key", primary_key: "key"
   add_foreign_key "notes", "note_categories"
   add_foreign_key "notes", "users"
   add_foreign_key "notes", "volunteers"
@@ -459,5 +472,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   add_foreign_key "system_settings", "users", column: "updated_by_user_id"
   add_foreign_key "volunteers", "referral_sources"
   add_foreign_key "volunteers", "vicinages"
+  add_foreign_key "volunteers", "volunteer_statuses", column: "current_funnel_stage", primary_key: "key"
   add_foreign_key "volunteers", "volunteers", column: "referred_by_volunteer_id"
 end

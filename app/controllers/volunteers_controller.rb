@@ -1,5 +1,5 @@
 class VolunteersController < ApplicationController
-  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :email, :email_template, :send_email ]
+  before_action :set_volunteer, only: [ :show, :update, :destroy, :update_status, :send_application, :mark_submitted, :sms, :sms_template, :send_sms, :update_note, :destroy_note, :email, :email_template, :send_email ]
 
   def index
     @filters = list_filter_params
@@ -7,7 +7,7 @@ class VolunteersController < ApplicationController
     @vicinages = Vicinage.numerical
     @inquiry_sources = ReferralSource.active.menu_order
 
-    matching = Volunteer.includes(:vicinage).order(:first_name, :last_name)
+    matching = Volunteer.includes(:vicinage, :information_sessions).order(:first_name, :last_name)
     matching = matching.search_matching(@filters[:q]) if @filters[:q]
     matching = matching.where(vicinage_id: @filters[:vicinage_id]) if @filters[:vicinage_id]
     matching = matching.where(referral_source_id: @filters[:referral_source_id]) if @filters[:referral_source_id]
@@ -112,6 +112,19 @@ class VolunteersController < ApplicationController
     end
   end
 
+  def destroy_note
+    note = @volunteer.notes.find(params[:note_id])
+    raise ActiveRecord::RecordNotFound unless note.deletable_by?(current_user)
+
+    if note.destroy
+      redirect_to volunteer_path(@volunteer, filter: params[:filter].presence),
+                  notice: "Note deleted", status: :see_other
+    else
+      redirect_to volunteer_path(@volunteer, filter: params[:filter].presence),
+                  alert: note.errors.full_messages.to_sentence, status: :see_other
+    end
+  end
+
   # "Open full email page" in the popup brings its draft along
   def email
     @subject = params[:subject].to_s
@@ -161,7 +174,7 @@ class VolunteersController < ApplicationController
 
     note_category = selected_note_category
     if note_category&.updates_records?
-      redirect_to list_path, alert: "#{note_category.name} notes update one volunteer's records, so add them from their profile"
+      redirect_to list_path, alert: "#{note_category.name} notes update one volunteer's records, so add them one volunteer at a time"
       return
     end
 
@@ -253,7 +266,7 @@ class VolunteersController < ApplicationController
     summary = [ sent.zero? ? "No applications sent." : "Application sent to #{helpers.pluralize(sent, 'volunteer')}." ]
     summary << "Application email queued by Mailchimp for #{helpers.pluralize(queued, 'volunteer')}." if queued.positive?
     summary << "#{helpers.pluralize(uncertain, 'application email')} could not be confirmed. Check Mailchimp activity before resending." if uncertain.positive?
-    summary << "Skipped #{skipped.size} who already had one, applied, or are deactivated." if skipped.any?
+    summary << "Skipped #{skipped.size} who already had one or whose status doesn't get one." if skipped.any?
     summary << "#{failed} couldn't be sent." if failed.positive?
     redirect_to list_path, (sent.zero? && queued.zero? ? :alert : :notice) => summary.join(" ")
   end
@@ -261,6 +274,8 @@ class VolunteersController < ApplicationController
   def update_status
     @volunteer.change_status!(params[:status], user: current_user)
     redirect_to volunteer_path(@volunteer)
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to volunteer_path(@volunteer), alert: e.record.errors.full_messages.to_sentence
   end
 
   def send_application
@@ -351,7 +366,7 @@ class VolunteersController < ApplicationController
 
     {
       q: params[:q].to_s.strip.presence,
-      status: params[:status].presence_in(Volunteer.current_funnel_stages.keys),
+      status: params[:status].presence_in(VolunteerStatus.pluck(:key)),
       vicinage_id: vicinage_id,
       referral_source_id: referral_source_id,
       status_from: filter_date(params[:status_from]),

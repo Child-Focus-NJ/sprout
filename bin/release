@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -e
+
+bundle exec rails db:migrate   # keep only if you want migrations on release
+
+if [[ -n "$APP_URL" && -n "$SLACK_WEBHOOK_URL" ]]; then
+  curl --fail -sS --max-time 10 -X POST \
+    -H 'Content-Type: application/json' \
+    --data "{\"text\":\"🚀 New release. App: $APP_URL\"}" \
+    "$SLACK_WEBHOOK_URL" || echo "Slack notification failed"
+else
+  echo "Skipping Slack notification: APP_URL or SLACK_WEBHOOK_URL is not set"
+fi

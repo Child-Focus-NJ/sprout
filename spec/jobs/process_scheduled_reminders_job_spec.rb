@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe ProcessScheduledRemindersJob, type: :job do
   include ActiveJob::TestHelper
+  include_context "Mailchimp email provider"
 
   let!(:template) do
     CommunicationTemplate.create!(
@@ -29,7 +30,29 @@ RSpec.describe ProcessScheduledRemindersJob, type: :job do
     end
 
     expect(ScheduledReminder.sole).to be_sent
-    expect(ActionMailer::Base.deliveries.size).to eq(1)
+    expect(email_client).to have_received(:send_email).once
+  end
+
+  it "does not schedule or enqueue reminders while email is disabled" do
+    create(:volunteer, current_funnel_stage: :inquiry, inquiry_date: 31.days.ago)
+    ENV["SPROUT_EMAIL_MAILCHIMP_ENABLED"] = "false"
+
+    expect(FollowUpReminderScheduler).not_to receive(:call)
+
+    expect { described_class.perform_now }.not_to change(ScheduledReminder, :count)
+    expect(email_client).not_to have_received(:send_email)
+  end
+
+  it "does not enqueue existing due reminders while email is disabled" do
+    volunteer = create(:volunteer, current_funnel_stage: :inquiry)
+    ScheduledReminder.create!(
+      volunteer: volunteer, communication_template: template,
+      scheduled_for: 1.day.ago
+    )
+
+    ENV["SPROUT_EMAIL_MAILCHIMP_ENABLED"] = "false"
+
+    expect { described_class.perform_now }.not_to have_enqueued_job(SendReminderJob)
   end
 
   it "does not enqueue anything when a reminder is scheduled in the future" do

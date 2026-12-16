@@ -11,6 +11,7 @@ class FullDataExport
     ReminderFrequency,
     VolunteerTag,
     NoteCategory,
+    VolunteerStatus,
     SystemSetting,
     User,
     Volunteer,
