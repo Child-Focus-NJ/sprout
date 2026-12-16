@@ -31,14 +31,15 @@ end
 # Also created by db/migrate (SeedFeatures) — see the note on the referral
 # sources block below.
 {
-  "system_management" => "Admin tab: reminder frequencies, volunteer tags, employees, referral sources",
+  "system_management" => "Admin tab: reminder frequencies, volunteer tags, employees, referral sources, possible duplicates",
   "users" => "Adding, editing, and deactivating employees",
   "reminder_frequencies" => "Managing reminder frequency options",
   "volunteer_tags" => "Managing volunteer tag options",
   "referral_sources" => "Managing referral source options",
   "admin_settings" => "Admin settings page",
   "admin_data_exports" => "Full data export",
-  "admin_usage_reports" => "Admin-only usage report"
+  "admin_usage_reports" => "Admin-only usage report",
+  "possible_duplicates" => "Merging possible duplicate volunteers or marking them not duplicates"
 }.each do |key, description|
   Feature.find_or_create_by!(key: key) do |f|
     f.admin_only = true
