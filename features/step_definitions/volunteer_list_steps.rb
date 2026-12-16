@@ -24,6 +24,17 @@ Given("these volunteers missed info sessions:") do |table|
   end
 end
 
+Given("these volunteers are registered for info sessions:") do |table|
+  table.hashes.each do |row|
+    first_name, last_name = row["name"].split(" ", 2)
+    volunteer = Volunteer.find_by!(first_name: first_name, last_name: last_name)
+    volunteer.update!(current_funnel_stage: :registered_for_info_session)
+    session = FactoryBot.create(:information_session)
+    session.update_column(:scheduled_at, Time.zone.parse(row["session"]))
+    SessionRegistration.create!(volunteer: volunteer, information_session: session, registered_at: Time.zone.parse(row["registered"]))
+  end
+end
+
 Given("I am on the volunteers list page filtered to status {string}") do |label|
   visit volunteers_path(status: VolunteerStatus.names.key(label))
 end

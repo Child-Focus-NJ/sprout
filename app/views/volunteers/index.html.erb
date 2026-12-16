@@ -157,6 +157,15 @@
             <% if @filters[:status] == "inquiry" %>
               <span>Inquired <%= volunteer.inquiry_date.strftime("%b %-d, %Y") %></span>
             <% end %>
+            <% if @filters[:status] == "registered_for_info_session" %>
+              <% registration = @latest_registrations[volunteer.id] %>
+              <% if registration %>
+                <span>Session <%= registration.information_session.scheduled_at.strftime("%b %-d, %Y, %-l:%M %p") %></span>
+                <span>Registered <%= registration.signed_up_at.strftime("%b %-d, %Y, %-l:%M %p") %></span>
+              <% else %>
+                <span>No session booked</span>
+              <% end %>
+            <% end %>
             <% if volunteer.vicinage %>
               <span>Vicinage: <%= volunteer.vicinage.name %></span>
             <% end %>

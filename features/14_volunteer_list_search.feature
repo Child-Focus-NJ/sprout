@@ -107,6 +107,18 @@ Feature: Search the volunteers list and filter it by status, vicinage, inquiry s
     And I should see "Inquired Oct 1, 2026"
     And I should see "Inquired Sep 1, 2026"
 
+  Scenario: The Info Session tab lists the newest registrations first with their session dates
+    Given these volunteers are registered for info sessions:
+      | name        | session          | registered       |
+      | Harry Kane  | 2026-12-18 18:00 | 2026-12-02 09:15 |
+      | Sofia Reyes | 2026-12-18 18:00 | 2026-12-05 15:42 |
+    And I am on the volunteers list page
+    When I click the "Registered for info session" status tab
+    Then I should see these volunteers in order: "Sofia Reyes, Harry Kane"
+    And I should see "Session Dec 18, 2026, 6:00 PM"
+    And I should see "Registered Dec 5, 2026, 3:42 PM"
+    And I should see "Registered Dec 2, 2026, 9:15 AM"
+
   Scenario: Filter popup closes when clicking away
     Given I am on the volunteers list page
     When I open the volunteer filters
