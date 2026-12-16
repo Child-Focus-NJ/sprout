@@ -113,6 +113,27 @@ RSpec.describe "Volunteers list search and status tabs", type: :request do
       expect(subtext).not_to include("Dec 11", "Dec 14")
     end
 
+    it "shows someone's upcoming session over a past one they're still registered for, and sorts by that sign-up" do
+      travel_to(Time.zone.local(2026, 12, 10, 12, 0)) do
+        past = create(:information_session)
+        past.update_column(:scheduled_at, Time.zone.local(2026, 12, 4, 18, 0))
+        upcoming = create(:information_session)
+        upcoming.update_column(:scheduled_at, Time.zone.local(2026, 12, 18, 18, 0))
+        ava = create(:volunteer, first_name: "Ava", last_name: "Brooks", current_funnel_stage: :registered_for_info_session)
+        leo = create(:volunteer, first_name: "Leo", last_name: "Grant", current_funnel_stage: :registered_for_info_session)
+        create(:session_registration, volunteer: ava, information_session: upcoming, registered_at: Time.zone.local(2026, 12, 1, 10, 0))
+        create(:session_registration, volunteer: ava, information_session: past, registered_at: Time.zone.local(2026, 12, 3, 10, 0))
+        create(:session_registration, volunteer: leo, information_session: upcoming, registered_at: Time.zone.local(2026, 12, 2, 10, 0))
+
+        get volunteers_path, params: { status: "registered_for_info_session" }
+
+        expect(listed_names).to eq([ "Leo Grant", "Ava Brooks" ])
+        ava_subtext = response.parsed_body.css("#volunteer-list .volunteer-subtext")[1].text.squish
+        expect(ava_subtext).to include("Session Dec 18, 2026, 6:00 PM", "Registered Dec 1, 2026, 10:00 AM")
+        expect(ava_subtext).not_to include("Dec 4")
+      end
+    end
+
     it "searches by name, and the tab counts follow the search" do
       get volunteers_path, params: { q: "ha" }
 

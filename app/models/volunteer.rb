@@ -61,11 +61,11 @@ class Volunteer < ApplicationRecord
                                  .select(:volunteer_id))
   }
 
-  # Most recent sign-up first, with anyone who has no session booked at the end
+  # Most recent sign-up first, going by the session shown on each row, with anyone who has no session booked at the end
   scope :by_latest_sign_up, lambda {
-    latest = SessionRegistration.current.where("session_registrations.volunteer_id = volunteers.id")
-                                .select(Arel.sql("MAX(#{SessionRegistration::SIGNED_UP_AT_SQL})"))
-    reorder(Arel.sql("(#{latest.to_sql}) DESC NULLS LAST"), :first_name, :last_name)
+    shown = SessionRegistration.shown_first.where("session_registrations.volunteer_id = volunteers.id")
+                               .limit(1).select(Arel.sql(SessionRegistration::SIGNED_UP_AT_SQL))
+    reorder(Arel.sql("(#{shown.to_sql}) DESC NULLS LAST"), :first_name, :last_name)
   }
 
   # When a volunteer last inquired: when they were added, or when they came back after being
@@ -261,7 +261,9 @@ class Volunteer < ApplicationRecord
     registration.update!(status: :rescheduled)
     return if new_registration.attended?
 
-    new_registration.update!(status: :registered, registered_at: Time.current)
+    # Already registered for that session keeps the original sign-up time
+    new_registration.registered_at = Time.current unless new_registration.persisted? && new_registration.registered?
+    new_registration.update!(status: :registered)
     reactivate!(user: user)
   end
 

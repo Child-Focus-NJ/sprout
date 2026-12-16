@@ -16,14 +16,18 @@ class SessionRegistration < ApplicationRecord
   scope :missed, -> { where(status: MISSED_STATUSES) }
   # Still registered for a session that's active, whether or not it has happened yet
   scope :current, -> { registered.joins(:information_session).merge(InformationSession.active) }
+  # The one to show for someone: an upcoming session before a past one, then the newest sign-up
+  scope :shown_first, lambda {
+    current.order(Arel.sql(sanitize_sql_array([ "(information_sessions.scheduled_at > ?) DESC", Time.current ])),
+                  Arel.sql("#{SIGNED_UP_AT_SQL} DESC, session_registrations.id DESC"))
+  }
 
   after_save :mark_volunteer_registered, if: -> { registered? && (previously_new_record? || saved_change_to_status?) }
 
-  # Each volunteer's most recent current registration, by volunteer id
+  # Each volunteer's registration to show (see shown_first), by volunteer id
   def self.latest_by_volunteer(volunteer_ids)
-    current.where(volunteer_id: volunteer_ids).preload(:information_session)
-           .order(Arel.sql("#{SIGNED_UP_AT_SQL} DESC, session_registrations.id DESC"))
-           .each_with_object({}) { |registration, latest| latest[registration.volunteer_id] ||= registration }
+    shown_first.where(volunteer_id: volunteer_ids).preload(:information_session)
+               .each_with_object({}) { |registration, latest| latest[registration.volunteer_id] ||= registration }
   end
 
   def signed_up_at
