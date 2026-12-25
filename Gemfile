@@ -11,7 +11,7 @@ gem "rails", "~> 8.1.2", ">= 8.1.4.1"
 
 gem "pg", "~> 1.7"                          # PostgreSQL
 gem "puma", ">= 5.0"                        # Web server
-gem "bootsnap", require: false              # Boot-time caching (required in config/boot.rb)
+gem "bootsnap", ">= 1.27.1", require: false              # Boot-time caching (required in config/boot.rb)
 gem "tzinfo-data", platforms: %i[ windows jruby ] # Windows has no zoneinfo files
 
 # Database-backed adapters for Rails.cache, Active Job, and Action Cable
@@ -36,7 +36,7 @@ gem "groupdate"
 # ---------------------------------------------------------------------------
 # Authentication
 # ---------------------------------------------------------------------------
-gem "omniauth", ">= 2.0.0"                  # Single Sign-On
+gem "omniauth", ">= 2.4.3"                  # Single Sign-On
 gem "omniauth-google-oauth2"
 gem "warden"                              # Warden::Test::Helpers (login_as) in RSpec and Cucumber
 
@@ -61,7 +61,7 @@ gem "image_processing", "~> 2.2"            # Active Storage variants
 # ---------------------------------------------------------------------------
 # Deployment
 # ---------------------------------------------------------------------------
-gem "kamal", require: false                 # Deploy as a Docker container
+gem "kamal", ">= 2.13.0", require: false                 # Deploy as a Docker container
 gem "thruster", require: false              # HTTP caching/compression and X-Sendfile for Puma
 
 # ---------------------------------------------------------------------------
@@ -77,6 +77,17 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false # Omakase Ruby styling
 end
 
+# -----------------------
+# Ensure these minimum versions are met
+gem 'rubyzip', '>= 3.9.0'
+gem 'jwt', '>= 3.3.1'
+gem 'crass', '>= 1.0.10'
+# ActionText handles Trix; updating actiontext usually covers this
+gem 'actiontext' 
+gem 'action_text-trix', '>= 2.1.20'
+gem 'rdoc', '>= 8.2.0'
+# -----------------------
+
 group :development do
   gem "web-console"
 end
@@ -86,12 +97,12 @@ group :test do
   gem "rspec-rails", "~> 8.1"
   gem "shoulda-matchers", "~> 6.0"
   gem "database_cleaner-active_record"
-  gem "simplecov", require: false
+  gem "simplecov", ">= 1.3.3", require: false
   gem "simplecov-cobertura", require: false
   gem "webmock"                             # Stubs the raw Net::HTTP calls ExternalVmsSync makes to the external VMS
 
   # Build and inspect exported files in specs and features
-  gem "pdf-reader"
+  gem "pdf-reader", ">= 2.17.0"
   gem "rubyXL"
 
   # Cucumber / browser testing
