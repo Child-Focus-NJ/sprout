@@ -79,13 +79,11 @@ end
 
 # -----------------------
 # Ensure these minimum versions are met
-gem 'rubyzip', '>= 3.9.0'
-gem 'jwt', '>= 3.3.1'
-gem 'crass', '>= 1.0.10'
-# ActionText handles Trix; updating actiontext usually covers this
-gem 'actiontext' 
-gem 'action_text-trix', '>= 2.1.20'
-gem 'rdoc', '>= 8.2.0'
+gem "rubyzip", ">= 3.9.0"
+gem "jwt", ">= 3.3.1"
+gem "crass", ">= 1.0.10"
+gem "action_text-trix", ">= 2.1.20"
+gem "rdoc", ">= 8.2.0"
 # -----------------------
 
 group :development do
