@@ -23,7 +23,7 @@ gem "solid_cable"
 # Frontend
 # ---------------------------------------------------------------------------
 gem "propshaft"                             # Asset pipeline
-gem "tailwindcss-rails", "~> 4.0"
+gem "tailwindcss-rails", "~> 4.7"
 gem "importmap-rails"                       # JavaScript with ESM import maps
 gem "turbo-rails"                           # Hotwire page accelerator
 gem "stimulus-rails"                        # Hotwire JavaScript framework
